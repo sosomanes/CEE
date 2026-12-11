@@ -18,17 +18,18 @@ router.get('/connexion', (req, res) => {
 });
 
 router.post('/connexion', (req, res) => {
-  const key = 'admin:' + req.ip;
-  if (tooManyAttempts(key)) {
+  const ipKey = 'admin-ip:' + req.ip;
+  const userKey = 'admin-user';
+  if (tooManyAttempts(ipKey, userKey)) {
     return res.status(429).render('admin/login', { title: 'Connexion admin', error: 'Trop de tentatives. Réessayez dans 15 minutes.' });
   }
   const okUser = safeEqual(str(req.body?.username, 100), config.adminUser);
   const okPass = safeEqual(str(req.body?.password, 200), config.adminPassword);
   if (!okUser || !okPass) {
-    recordFailure(key);
+    recordFailure(ipKey, userKey);
     return res.status(401).render('admin/login', { title: 'Connexion admin', error: 'Identifiants incorrects.' });
   }
-  clearFailures(key);
+  clearFailures(ipKey, userKey);
   req.session = { admin: true };
   res.redirect('/admin');
 });

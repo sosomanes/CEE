@@ -4,7 +4,7 @@
   <h1>Ma fiche</h1>
   <p class="muted">Merci de compléter toutes les informations ci-dessous et de joindre votre avis d’imposition.</p>
 </div>
-<% if (formError) { %><div class="alert alert-error"><%= formError %></div><% } %>
+<% if (formError) { %><div class="alert alert-error" role="alert"><%= formError %></div><% } %>
 
 <form method="post" action="/espace/fiche" enctype="multipart/form-data" class="form" novalidate>
   <section class="card reveal" style="--d: 1">
@@ -12,23 +12,23 @@
     <div class="grid-2">
       <label class="field <%= errors.nom ? 'has-error' : '' %>">
         <span class="label">Nom et prénom</span>
-        <input name="nom" value="<%= values.nom || '' %>" autocomplete="name" required>
-        <% if (errors.nom) { %><span class="error"><%= errors.nom %></span><% } %>
+        <input name="nom" <%- errors.nom ? 'aria-invalid="true" aria-describedby="err-nom"' : '' %> value="<%= values.nom || '' %>" autocomplete="name" required>
+        <% if (errors.nom) { %><span class="error" id="err-nom"><%= errors.nom %></span><% } %>
       </label>
       <label class="field <%= errors.telephone ? 'has-error' : '' %>">
         <span class="label">Téléphone</span>
-        <input type="tel" name="telephone" value="<%= values.telephone || '' %>" autocomplete="tel" required>
-        <% if (errors.telephone) { %><span class="error"><%= errors.telephone %></span><% } %>
+        <input type="tel" name="telephone" <%- errors.telephone ? 'aria-invalid="true" aria-describedby="err-telephone"' : '' %> value="<%= values.telephone || '' %>" autocomplete="tel" required>
+        <% if (errors.telephone) { %><span class="error" id="err-telephone"><%= errors.telephone %></span><% } %>
       </label>
       <label class="field span-2 <%= errors.adresse ? 'has-error' : '' %>">
         <span class="label">Adresse complète</span>
-        <input name="adresse" value="<%= values.adresse || '' %>" autocomplete="street-address" placeholder="N°, rue, code postal, ville" required>
-        <% if (errors.adresse) { %><span class="error"><%= errors.adresse %></span><% } %>
+        <input name="adresse" <%- errors.adresse ? 'aria-invalid="true" aria-describedby="err-adresse"' : '' %> value="<%= values.adresse || '' %>" autocomplete="street-address" placeholder="N°, rue, code postal, ville" required>
+        <% if (errors.adresse) { %><span class="error" id="err-adresse"><%= errors.adresse %></span><% } %>
       </label>
       <label class="field span-2 <%= errors.contact_email ? 'has-error' : '' %>">
         <span class="label">E-mail</span>
-        <input type="email" name="contact_email" value="<%= values.contact_email || client.email %>" autocomplete="email" required>
-        <% if (errors.contact_email) { %><span class="error"><%= errors.contact_email %></span><% } %>
+        <input type="email" name="contact_email" <%- errors.contact_email ? 'aria-invalid="true" aria-describedby="err-contact_email"' : '' %> value="<%= values.contact_email || client.email %>" autocomplete="email" required>
+        <% if (errors.contact_email) { %><span class="error" id="err-contact_email"><%= errors.contact_email %></span><% } %>
       </label>
     </div>
   </section>
@@ -38,23 +38,23 @@
     <div class="grid-2">
       <label class="field <%= errors.surface ? 'has-error' : '' %>">
         <span class="label">Surface chauffée</span>
-        <span class="input-suffix"><input type="number" name="surface" min="1" step="0.5" inputmode="decimal" value="<%= values.surface ?? '' %>" required><span>m²</span></span>
-        <% if (errors.surface) { %><span class="error"><%= errors.surface %></span><% } %>
+        <span class="input-suffix"><input type="number" name="surface" <%- errors.surface ? 'aria-invalid="true" aria-describedby="err-surface"' : '' %> min="1" step="0.5" inputmode="decimal" value="<%= values.surface ?? '' %>" required><span>m²</span></span>
+        <% if (errors.surface) { %><span class="error" id="err-surface"><%= errors.surface %></span><% } %>
       </label>
       <%- include('../partials/choices', { field: 'compteur', label: 'Compteur électrique' }) %>
       <%- include('../partials/choices', { field: 'type_chauffage', label: 'Type de chauffage', extraAttr: 'data-chauffage' }) %>
       <label class="field radiateurs <%= errors.nb_radiateurs ? 'has-error' : '' %>">
         <span class="label">Nombre de radiateurs</span>
-        <input type="number" name="nb_radiateurs" min="1" step="1" inputmode="numeric" value="<%= values.nb_radiateurs ?? '' %>">
-        <% if (errors.nb_radiateurs) { %><span class="error"><%= errors.nb_radiateurs %></span><% } %>
+        <input type="number" name="nb_radiateurs" <%- errors.nb_radiateurs ? 'aria-invalid="true" aria-describedby="err-nb_radiateurs"' : '' %> min="1" step="1" inputmode="numeric" value="<%= values.nb_radiateurs ?? '' %>">
+        <% if (errors.nb_radiateurs) { %><span class="error" id="err-nb_radiateurs"><%= errors.nb_radiateurs %></span><% } %>
       </label>
       <%- include('../partials/choices', { field: 'type_radiateurs', label: 'Type de radiateurs', extraAttr: 'data-radiateurs' }) %>
       <%- include('../partials/choices', { field: 'isolation', label: 'Isolation de la maison' }) %>
       <%- include('../partials/choices', { field: 'chaudiere', label: 'Chaudière existante' }) %>
       <label class="field <%= errors.marque_chaudiere ? 'has-error' : '' %>">
         <span class="label">Marque de la chaudière</span>
-        <input name="marque_chaudiere" value="<%= values.marque_chaudiere || '' %>" required>
-        <% if (errors.marque_chaudiere) { %><span class="error"><%= errors.marque_chaudiere %></span><% } %>
+        <input name="marque_chaudiere" <%- errors.marque_chaudiere ? 'aria-invalid="true" aria-describedby="err-marque_chaudiere"' : '' %> value="<%= values.marque_chaudiere || '' %>" required>
+        <% if (errors.marque_chaudiere) { %><span class="error" id="err-marque_chaudiere"><%= errors.marque_chaudiere %></span><% } %>
       </label>
     </div>
   </section>
@@ -66,14 +66,14 @@
         <div class="current-file"><%- icon('file') %><span>Fichier actuel : <a href="/espace/pdf"><%= values.pdf_name %></a></span></div>
       <% } %>
       <label class="dropzone">
-        <input type="file" name="avis" accept="application/pdf,.pdf" <%= values.pdf_file ? '' : 'required' %>>
+        <input type="file" name="avis" <%- errors.avis ? 'aria-invalid="true" aria-describedby="err-avis"' : '' %> accept="application/pdf,.pdf" <%= values.pdf_file ? '' : 'required' %>>
         <span class="dropzone-icon"><%- icon('upload') %></span>
         <span>
           <strong data-file-name><%= values.pdf_file ? 'Remplacer le fichier (facultatif)' : 'Cliquez ou glissez votre avis d’imposition ici' %></strong>
           <span class="muted" data-file-hint>Un seul fichier, uniquement en PDF, 10 Mo maximum</span>
         </span>
       </label>
-      <% if (errors.avis) { %><span class="error"><%= errors.avis %></span><% } %>
+      <% if (errors.avis) { %><span class="error" id="err-avis"><%= errors.avis %></span><% } %>
     </div>
   </section>
 
@@ -83,18 +83,4 @@
   </div>
 </form>
 
-<script>
-  // Affiche les champs « radiateurs » seulement si le chauffage comprend des radiateurs.
-  (function () {
-    const radios = document.querySelectorAll('input[name="type_chauffage"]');
-    const blocks = document.querySelectorAll('.radiateurs, [data-radiateurs]');
-    function update() {
-      const v = (document.querySelector('input[name="type_chauffage"]:checked') || {}).value;
-      const show = v !== 'plancher';
-      blocks.forEach((b) => { b.hidden = !show; });
-    }
-    radios.forEach((r) => r.addEventListener('change', update));
-    update();
-  })();
-</script>
 <%- include('../partials/footer') %>

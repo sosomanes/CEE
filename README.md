@@ -63,7 +63,9 @@ L'offre gratuite efface les données à chaque redémarrage (tests uniquement). 
 ## Sécurité
 
 - Les mots de passe des clients sont chiffrés (bcrypt). Ils ne s'affichent qu'une fois, au moment de leur création.
-- Les tentatives de connexion sont limitées (10 essais par 15 minutes).
+- Quand un mot de passe change (nouveaux accès ou changement par le client), toutes les autres sessions de ce client sont déconnectées.
+- Les tentatives de connexion sont limitées : 10 essais par 15 minutes, par adresse IP et par identifiant. Réglez `TRUST_PROXY` selon l'hébergement, sinon l'adresse IP peut être falsifiée.
+- En-têtes de sécurité : politique de contenu (CSP) qui n'autorise que les scripts du site, HSTS en production, protection contre l'intégration dans d'autres sites.
 - Les formulaires venant d'un autre site sont refusés.
 - Les PDF sont vérifiés (extension et contenu réel), limités à 10 Mo, et ne sont accessibles qu'au client concerné et à l'admin.
 - Les pages ne sont pas indexées par les moteurs de recherche.

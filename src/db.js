@@ -88,6 +88,8 @@ module.exports = {
   setStatus: (id, status, installationDate) =>
     db.prepare('UPDATE clients SET status = ?, installation_date = ? WHERE id = ?').run(status, installationDate || null, id),
   setNote: (id, note) => db.prepare('UPDATE clients SET admin_note = ? WHERE id = ?').run(note, id),
+  setPdf: (id, pdf) =>
+    db.prepare('UPDATE clients SET pdf_file = ?, pdf_name = ?, pdf_uploaded_at = ? WHERE id = ?').run(pdf.file, pdf.name, now(), id),
   setPassword: (id, hash) => db.prepare('UPDATE clients SET password_hash = ? WHERE id = ?').run(hash, id),
   touchLogin: (id) => db.prepare('UPDATE clients SET last_login_at = ? WHERE id = ?').run(now(), id),
   deleteClient: (id) => db.prepare('DELETE FROM clients WHERE id = ?').run(id),

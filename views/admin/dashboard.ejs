@@ -7,7 +7,6 @@
     <span class="eyebrow">Tableau de bord</span>
     <h1>Clients</h1>
   </div>
-  <a class="btn" href="/admin/inviter"><%- icon('plus') %>Inviter un client</a>
 </div>
 
 <div class="stats">
@@ -26,7 +25,7 @@
 
 <form class="search reveal" style="--d: 6" method="get" action="/admin">
   <% if (status) { %><input type="hidden" name="statut" value="<%= status %>"><% } %>
-  <span class="input-icon"><%- icon('search') %><input type="search" name="q" value="<%= q %>" placeholder="Rechercher : nom, email, identifiant, téléphone, adresse…"></span>
+  <span class="input-icon"><%- icon('search') %><input type="search" name="q" aria-label="Rechercher un client" value="<%= q %>" placeholder="Rechercher : nom, email, identifiant, téléphone, adresse…"></span>
   <button class="btn btn-ghost">Rechercher</button>
 </form>
 
@@ -58,11 +57,11 @@
                 </div>
               </div>
             </td>
-            <td><code><%= c.login_id %></code></td>
-            <td><span class="badge badge-<%= c.status %>"><%= stepLabel(c.status) %></span><% if (c.status === 'invite' && c.last_login_at) { %><div class="muted small" style="margin-top:.25rem">Connecté, fiche non envoyée</div><% } %></td>
-            <td><%= fmtDate(c.installation_date) || '—' %></td>
-            <td><% if (c.open_requests) { %><span class="badge badge-alert"><%= c.open_requests %> ouverte<%= c.open_requests > 1 ? 's' : '' %></span><% } else { %><span class="muted">—</span><% } %></td>
-            <td class="small muted"><%= fmtDate(c.created_at) %></td>
+            <td data-label="Identifiant"><code><%= c.login_id %></code></td>
+            <td data-label="Statut"><span class="badge badge-<%= c.status %>"><%= stepLabel(c.status) %></span><% if (c.status === 'invite' && c.last_login_at) { %><div class="muted small" style="margin-top:.25rem">Connecté, fiche non envoyée</div><% } %></td>
+            <td data-label="Installation"><%= fmtDate(c.installation_date) || '—' %></td>
+            <td data-label="Demandes"><% if (c.open_requests) { %><span class="badge badge-alert"><%= c.open_requests %> ouverte<%= c.open_requests > 1 ? 's' : '' %></span><% } else { %><span class="muted">—</span><% } %></td>
+            <td data-label="Créé le" class="small muted"><%= fmtDate(c.created_at) %></td>
           </tr>
         <% }) %>
       </tbody>

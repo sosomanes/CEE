@@ -36,4 +36,9 @@ function safeEqual(a, b) {
   return crypto.timingSafeEqual(ha, hb);
 }
 
-module.exports = { newLoginId, newPassword, now, isEmail, str, fmtDate, safeEqual };
+/** Empreinte courte du hash de mot de passe : change quand le mot de passe change. */
+function passwordStamp(hash) {
+  return crypto.createHash('sha256').update(String(hash)).digest('base64url').slice(0, 16);
+}
+
+module.exports = { passwordStamp, newLoginId, newPassword, now, isEmail, str, fmtDate, safeEqual };

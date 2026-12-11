@@ -40,6 +40,18 @@
     tr.addEventListener('click', (e) => { if (!e.target.closest('a, button')) location.href = tr.dataset.href; });
   });
 
+  // Fiche : les champs « radiateurs » ne s'affichent que si le chauffage comprend des radiateurs.
+  const heating = document.querySelectorAll('input[name="type_chauffage"]');
+  if (heating.length) {
+    const blocks = document.querySelectorAll('.radiateurs, [data-radiateurs]');
+    const update = () => {
+      const v = (document.querySelector('input[name="type_chauffage"]:checked') || {}).value;
+      blocks.forEach((b) => { b.hidden = v === 'plancher'; });
+    };
+    heating.forEach((r) => r.addEventListener('change', update));
+    update();
+  }
+
   // Zone de dépôt du PDF : nom du fichier, glisser-déposer, contrôle PDF uniquement.
   document.querySelectorAll('.dropzone').forEach((zone) => {
     const input = zone.querySelector('input[type=file]');
@@ -83,6 +95,15 @@
       if (t < 1) requestAnimationFrame(tick);
     })(start);
   });
+
+  // Après une erreur de formulaire : on amène le client directement sur le premier champ à corriger.
+  const firstError = document.querySelector('.has-error input:not([type=hidden]), .has-error select, .has-error textarea');
+  if (firstError) {
+    setTimeout(() => {
+      firstError.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+      firstError.focus({ preventScroll: true });
+    }, 350);
+  }
 
   // Confirmation avant certaines actions.
   document.querySelectorAll('form[data-confirm]').forEach((form) => {

@@ -21,6 +21,8 @@ if (!sessionSecret) {
 module.exports = {
   port,
   isProd,
+  // Nombre de proxys devant le site (Render : 1). Sans proxy : 0, sinon l'IP peut être falsifiée.
+  trustProxy: process.env.TRUST_PROXY !== undefined ? Number(process.env.TRUST_PROXY) || 0 : (process.env.RENDER ? 1 : 0),
   baseUrl: (process.env.BASE_URL || process.env.RENDER_EXTERNAL_URL || `http://localhost:${port}`).replace(/\/+$/, ''),
   adminUser: process.env.ADMIN_USER || 'admin',
   adminPassword,

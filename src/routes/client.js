@@ -5,7 +5,7 @@ const config = require('../config');
 const { requireClient, tooManyAttempts, recordFailure, clearFailures } = require('../auth');
 const { uploadPdf, checkPdf, savePdf, deletePdf, pdfPath, validateForm } = require('../form');
 const { notifyAdmin } = require('../mail');
-const { str } = require('../util');
+const { str, passwordStamp } = require('../util');
 
 const router = express.Router();
 // Le client peut encore modifier sa fiche tant que le devis n'est pas signé.
@@ -13,7 +13,11 @@ const canEditForm = (client) => client.status === 'invite' || client.status === 
 
 function loadClient(req, res, next) {
   const client = db.getClient(req.session.clientId);
-  if (!client) { req.session = null; return res.redirect('/connexion'); }
+  // Session révoquée si le client a été supprimé ou si son mot de passe a changé.
+  if (!client || req.session.pv !== passwordStamp(client.password_hash)) {
+    req.session = null;
+    return res.redirect('/connexion');
+  }
   req.client = client;
   res.locals.client = client;
   next();
@@ -30,18 +34,19 @@ router.get('/connexion', (req, res) => {
 router.post('/connexion', async (req, res) => {
   const loginId = str(req.body?.login_id, 20).toUpperCase();
   const password = str(req.body?.password, 100);
-  const key = 'client:' + req.ip;
-  if (tooManyAttempts(key)) {
+  const ipKey = 'client-ip:' + req.ip;
+  const idKey = 'client-id:' + loginId;
+  if (tooManyAttempts(ipKey, idKey)) {
     return res.status(429).render('client/login', { title: 'Connexion', loginId, error: 'Trop de tentatives. Réessayez dans 15 minutes.' });
   }
   const client = loginId && db.getClientByLogin(loginId);
   if (!client || !(await bcrypt.compare(password, client.password_hash))) {
-    recordFailure(key);
+    recordFailure(ipKey, idKey);
     return res.status(401).render('client/login', { title: 'Connexion', loginId, error: 'Identifiant ou mot de passe incorrect.' });
   }
-  clearFailures(key);
+  clearFailures(ipKey, idKey);
   db.touchLogin(client.id);
-  req.session = { clientId: client.id };
+  req.session = { clientId: client.id, pv: passwordStamp(client.password_hash) };
   res.redirect(client.form_submitted_at ? '/espace' : '/espace/fiche');
 });
 
@@ -70,26 +75,29 @@ router.post('/espace/fiche', requireClient, loadClient, uploadPdf, async (req, r
   if (client.form_submitted_at && !canEditForm(client)) return res.redirect('/espace');
 
   const { data, errors } = validateForm(req.body);
-  let formError = req.uploadError || checkPdf(req.file);
-  if (!formError && !req.file && !client.pdf_file) formError = 'Joignez votre avis d’imposition au format PDF.';
-  if (formError) errors.avis = formError;
+  const pdfError = req.uploadError || checkPdf(req.file);
+  // Un PDF valide est enregistré tout de suite : le client n'a pas à le rejoindre en cas d'erreur ailleurs.
+  if (req.file && !pdfError) {
+    const saved = savePdf(req.file);
+    deletePdf(client.pdf_file);
+    db.setPdf(client.id, saved);
+    Object.assign(client, { pdf_file: saved.file, pdf_name: saved.name });
+    if (client.form_submitted_at) db.addEvent(client.id, 'Avis d’imposition remplacé par le client');
+  }
+  if (pdfError) errors.avis = pdfError;
+  else if (!client.pdf_file) errors.avis = 'Joignez votre avis d’imposition au format PDF.';
 
   if (Object.keys(errors).length) {
     return res.status(400).render('client/form', {
       title: 'Ma fiche',
-      values: { ...client, ...req.body },
+      values: { ...client, ...req.body, pdf_file: client.pdf_file, pdf_name: client.pdf_name },
       errors,
       formError: 'Certains champs sont à corriger.',
     });
   }
 
-  let pdf = null;
-  if (req.file) {
-    pdf = savePdf(req.file);
-    deletePdf(client.pdf_file);
-  }
   const firstTime = !client.form_submitted_at;
-  db.updateClientForm(client.id, data, pdf);
+  db.updateClientForm(client.id, data, null);
   db.addEvent(client.id, firstTime ? 'Fiche envoyée par le client' : 'Fiche modifiée par le client');
   await notifyAdmin(
     `${firstTime ? 'Nouvelle fiche' : 'Fiche modifiée'} – ${data.nom} (${client.login_id})`,
@@ -136,7 +144,9 @@ router.post('/espace/mot-de-passe', requireClient, loadClient, async (req, res) 
   else if (next.length < 8) error = 'Le nouveau mot de passe doit contenir au moins 8 caractères.';
   else if (next !== confirm) error = 'Les deux mots de passe ne correspondent pas.';
   if (error) return res.status(400).render('client/password', { title: 'Changer mon mot de passe', error });
-  db.setPassword(req.client.id, await bcrypt.hash(next, 10));
+  const hash = await bcrypt.hash(next, 10);
+  db.setPassword(req.client.id, hash);
+  req.session.pv = passwordStamp(hash);
   db.addEvent(req.client.id, 'Mot de passe modifié par le client');
   req.flash('success', 'Votre mot de passe a été modifié.');
   res.redirect('/espace');

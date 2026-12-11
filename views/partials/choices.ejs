@@ -1,6 +1,6 @@
 <%# Groupe de boutons radio : field, label, values, errors %>
-<div class="field <%= errors[field] ? 'has-error' : '' %>" <% if (locals.extraAttr) { %><%- extraAttr %><% } %>>
-  <span class="label"><%= label %></span>
+<div class="field <%= errors[field] ? 'has-error' : '' %>" role="radiogroup" aria-labelledby="lbl-<%= field %>" <%- errors[field] ? `aria-invalid="true" aria-describedby="err-${field}"` : '' %> <% if (locals.extraAttr) { %><%- extraAttr %><% } %>>
+  <span class="label" id="lbl-<%= field %>"><%= label %></span>
   <div class="choices">
     <% for (const [key, text] of Object.entries(CHOICES[field])) { %>
       <label class="choice">
@@ -9,5 +9,5 @@
       </label>
     <% } %>
   </div>
-  <% if (errors[field]) { %><span class="error"><%= errors[field] %></span><% } %>
+  <% if (errors[field]) { %><span class="error" id="err-<%= field %>"><%= errors[field] %></span><% } %>
 </div>
