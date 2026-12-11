@@ -1,0 +1,32 @@
+<%- include('../partials/header') %>
+<% const total = Object.values(counts).reduce((a, b) => a + b, 0); %>
+<div class="page-head"><h1>Demandes des clients</h1></div>
+<nav class="tabs">
+  <a class="<%= !status ? 'active' : '' %>" href="/admin/demandes">Toutes <span class="count"><%= total %></span></a>
+  <% REQUEST_STATUSES.forEach((s) => { %>
+    <a class="<%= status === s.key ? 'active' : '' %>" href="/admin/demandes?statut=<%= s.key %>"><%= s.label %> <span class="count"><%= counts[s.key] || 0 %></span></a>
+  <% }) %>
+</nav>
+<% if (!requests.length) { %><div class="card center muted">Aucune demande.</div><% } %>
+<% requests.forEach((r) => { %>
+  <div class="card request">
+    <div class="request-head">
+      <div>
+        <strong><%= r.subject %></strong>
+        <div class="muted small"><a href="/admin/clients/<%= r.client_id %>"><%= r.nom || r.email %></a> · <code><%= r.login_id %></code> · <%= fmtDate(r.created_at, true) %></div>
+      </div>
+      <span class="badge badge-req-<%= r.status %>"><%= requestLabel(r.status) %></span>
+    </div>
+    <p class="pre"><%= r.message %></p>
+    <form method="post" action="/admin/demandes/<%= r.id %>" class="form">
+      <input type="hidden" name="back" value="list">
+      <label class="field"><span class="label">Réponse au client</span><textarea name="reply" rows="2"><%= r.admin_reply %></textarea></label>
+      <div class="inline-form">
+        <select name="status"><% REQUEST_STATUSES.forEach((s) => { %><option value="<%= s.key %>" <%= r.status === s.key ? 'selected' : '' %>><%= s.label %></option><% }) %></select>
+        <label class="checkbox"><input type="checkbox" name="notify" value="1"> Prévenir par email</label>
+        <button class="btn btn-small">Enregistrer</button>
+      </div>
+    </form>
+  </div>
+<% }) %>
+<%- include('../partials/footer') %>

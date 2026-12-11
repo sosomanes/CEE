@@ -1,0 +1,11 @@
+<%- include('../partials/header') %>
+<div class="card narrow">
+  <h1>Espace admin</h1>
+  <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+  <form method="post" action="/admin/connexion" class="form">
+    <label class="field"><span class="label">Utilisateur</span><input name="username" autocomplete="username" required autofocus></label>
+    <label class="field"><span class="label">Mot de passe</span><input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn btn-block">Se connecter</button>
+  </form>
+</div>
+<%- include('../partials/footer') %>

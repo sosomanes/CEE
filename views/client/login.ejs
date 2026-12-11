@@ -1,0 +1,18 @@
+<%- include('../partials/header') %>
+<div class="card narrow">
+  <h1>Mon espace client</h1>
+  <p class="muted">Connectez-vous avec l’identifiant et le mot de passe reçus par email.</p>
+  <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+  <form method="post" action="/connexion" class="form">
+    <label class="field">
+      <span class="label">Identifiant</span>
+      <input name="login_id" value="<%= loginId %>" placeholder="GEE-XXXXXX" autocomplete="username" autocapitalize="characters" required autofocus>
+    </label>
+    <label class="field">
+      <span class="label">Mot de passe</span>
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <button class="btn btn-block">Se connecter</button>
+  </form>
+</div>
+<%- include('../partials/footer') %>

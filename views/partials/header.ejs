@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title><%= title %> – <%= companyName %></title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="icon" href="/static/img/logo.png">
+</head>
+<body class="area-<%= area %>">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="<%= area === 'admin' ? '/admin' : '/espace' %>">
+      <img src="/static/img/logo.png" alt="<%= companyName %>">
+      <% if (area === 'admin') { %><span class="brand-tag">Admin</span><% } %>
+    </a>
+    <% if (area === 'admin' && isAdmin) { %>
+      <nav class="nav">
+        <a href="/admin">Clients</a>
+        <a href="/admin/demandes">Demandes</a>
+        <a class="btn btn-small" href="/admin/inviter">+ Inviter un client</a>
+        <form method="post" action="/admin/deconnexion"><button class="link">Déconnexion</button></form>
+      </nav>
+    <% } else if (client) { %>
+      <nav class="nav">
+        <span class="muted"><%= client.login_id %></span>
+        <a href="/espace/mot-de-passe">Mot de passe</a>
+        <form method="post" action="/deconnexion"><button class="link">Déconnexion</button></form>
+      </nav>
+    <% } %>
+  </div>
+</header>
+<main class="container">
+<% if (flash) { %><div class="alert alert-<%= flash.type %>"><%= flash.msg %></div><% } %>

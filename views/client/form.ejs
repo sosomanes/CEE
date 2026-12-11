@@ -1,0 +1,100 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <h1>Ma fiche – Opération PAC air/eau</h1>
+  <p class="muted">Merci de compléter toutes les informations ci-dessous et de joindre votre avis d’imposition.</p>
+</div>
+<% if (formError) { %><div class="alert alert-error"><%= formError %></div><% } %>
+
+<form method="post" action="/espace/fiche" enctype="multipart/form-data" class="form" novalidate>
+  <section class="card">
+    <h2 class="section-title">1. Informations client</h2>
+    <div class="grid-2">
+      <label class="field <%= errors.nom ? 'has-error' : '' %>">
+        <span class="label">Nom et prénom</span>
+        <input name="nom" value="<%= values.nom || '' %>" autocomplete="name" required>
+        <% if (errors.nom) { %><span class="error"><%= errors.nom %></span><% } %>
+      </label>
+      <label class="field <%= errors.telephone ? 'has-error' : '' %>">
+        <span class="label">Téléphone</span>
+        <input type="tel" name="telephone" value="<%= values.telephone || '' %>" autocomplete="tel" required>
+        <% if (errors.telephone) { %><span class="error"><%= errors.telephone %></span><% } %>
+      </label>
+      <label class="field span-2 <%= errors.adresse ? 'has-error' : '' %>">
+        <span class="label">Adresse complète</span>
+        <input name="adresse" value="<%= values.adresse || '' %>" autocomplete="street-address" placeholder="N°, rue, code postal, ville" required>
+        <% if (errors.adresse) { %><span class="error"><%= errors.adresse %></span><% } %>
+      </label>
+      <label class="field span-2 <%= errors.contact_email ? 'has-error' : '' %>">
+        <span class="label">E-mail</span>
+        <input type="email" name="contact_email" value="<%= values.contact_email || client.email %>" autocomplete="email" required>
+        <% if (errors.contact_email) { %><span class="error"><%= errors.contact_email %></span><% } %>
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="section-title">2. Relevé technique</h2>
+    <div class="grid-2">
+      <label class="field <%= errors.surface ? 'has-error' : '' %>">
+        <span class="label">Surface chauffée</span>
+        <span class="input-suffix"><input type="number" name="surface" min="1" step="0.5" inputmode="decimal" value="<%= values.surface ?? '' %>" required><span>m²</span></span>
+        <% if (errors.surface) { %><span class="error"><%= errors.surface %></span><% } %>
+      </label>
+      <%- include('../partials/choices', { field: 'compteur', label: 'Compteur électrique' }) %>
+      <%- include('../partials/choices', { field: 'type_chauffage', label: 'Type de chauffage', extraAttr: 'data-chauffage' }) %>
+      <label class="field radiateurs <%= errors.nb_radiateurs ? 'has-error' : '' %>">
+        <span class="label">Nombre de radiateurs</span>
+        <input type="number" name="nb_radiateurs" min="1" step="1" inputmode="numeric" value="<%= values.nb_radiateurs ?? '' %>">
+        <% if (errors.nb_radiateurs) { %><span class="error"><%= errors.nb_radiateurs %></span><% } %>
+      </label>
+      <%- include('../partials/choices', { field: 'type_radiateurs', label: 'Type de radiateurs', extraAttr: 'data-radiateurs' }) %>
+      <%- include('../partials/choices', { field: 'isolation', label: 'Isolation de la maison' }) %>
+      <%- include('../partials/choices', { field: 'chaudiere', label: 'Chaudière existante' }) %>
+      <label class="field <%= errors.marque_chaudiere ? 'has-error' : '' %>">
+        <span class="label">Marque de la chaudière</span>
+        <input name="marque_chaudiere" value="<%= values.marque_chaudiere || '' %>" required>
+        <% if (errors.marque_chaudiere) { %><span class="error"><%= errors.marque_chaudiere %></span><% } %>
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="section-title">3. Avis d’imposition</h2>
+    <div class="field <%= errors.avis ? 'has-error' : '' %>">
+      <span class="label">Fichier PDF uniquement (10 Mo maximum)</span>
+      <% if (values.pdf_file) { %>
+        <p class="muted">Fichier actuel : <a href="/espace/pdf"><%= values.pdf_name %></a>. Vous pouvez le remplacer en choisissant un nouveau fichier.</p>
+      <% } %>
+      <input type="file" name="avis" accept="application/pdf,.pdf" <%= values.pdf_file ? '' : 'required' %>>
+      <% if (errors.avis) { %><span class="error"><%= errors.avis %></span><% } %>
+    </div>
+  </section>
+
+  <div class="actions">
+    <% if (client.form_submitted_at) { %><a class="btn btn-ghost" href="/espace">Annuler</a><% } %>
+    <button class="btn">Envoyer ma fiche</button>
+  </div>
+</form>
+
+<script>
+  // Affiche les champs « radiateurs » seulement si le chauffage comprend des radiateurs.
+  (function () {
+    const radios = document.querySelectorAll('input[name="type_chauffage"]');
+    const blocks = document.querySelectorAll('.radiateurs, [data-radiateurs]');
+    function update() {
+      const v = (document.querySelector('input[name="type_chauffage"]:checked') || {}).value;
+      const show = v !== 'plancher';
+      blocks.forEach((b) => { b.hidden = !show; });
+    }
+    radios.forEach((r) => r.addEventListener('change', update));
+    update();
+    // Refuse tout autre fichier qu'un PDF avant l'envoi.
+    const file = document.querySelector('input[name="avis"]');
+    file.addEventListener('change', function () {
+      const f = file.files[0];
+      if (f && !/\.pdf$/i.test(f.name)) { alert('Seuls les fichiers PDF sont acceptés.'); file.value = ''; }
+      else if (f && f.size > 10 * 1024 * 1024) { alert('Le fichier dépasse 10 Mo.'); file.value = ''; }
+    });
+  })();
+</script>
+<%- include('../partials/footer') %>

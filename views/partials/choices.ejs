@@ -1,0 +1,13 @@
+<%# Groupe de boutons radio : field, label, values, errors %>
+<div class="field <%= errors[field] ? 'has-error' : '' %>" <% if (locals.extraAttr) { %><%- extraAttr %><% } %>>
+  <span class="label"><%= label %></span>
+  <div class="choices">
+    <% for (const [key, text] of Object.entries(CHOICES[field])) { %>
+      <label class="choice">
+        <input type="radio" name="<%= field %>" value="<%= key %>" <%= values[field] === key ? 'checked' : '' %>>
+        <span><%= text %></span>
+      </label>
+    <% } %>
+  </div>
+  <% if (errors[field]) { %><span class="error"><%= errors[field] %></span><% } %>
+</div>

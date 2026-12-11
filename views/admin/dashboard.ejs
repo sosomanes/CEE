@@ -1,0 +1,53 @@
+<%- include('../partials/header') %>
+<% const total = Object.values(counts).reduce((a, b) => a + b, 0); %>
+<div class="page-head row">
+  <h1>Clients</h1>
+  <a class="btn" href="/admin/inviter">+ Inviter un client</a>
+</div>
+
+<% if ((requestCounts.nouvelle || 0) > 0) { %>
+  <a class="alert alert-info block" href="/admin/demandes?statut=nouvelle">
+    <%= requestCounts.nouvelle %> nouvelle(s) demande(s) client à traiter →
+  </a>
+<% } %>
+
+<nav class="tabs">
+  <a class="<%= !status ? 'active' : '' %>" href="/admin<%= q ? '?q=' + encodeURIComponent(q) : '' %>">Tous <span class="count"><%= total %></span></a>
+  <% STEPS.forEach((s) => { %>
+    <a class="<%= status === s.key ? 'active' : '' %>" href="/admin?statut=<%= s.key %><%= q ? '&q=' + encodeURIComponent(q) : '' %>"><%= s.label %> <span class="count"><%= counts[s.key] || 0 %></span></a>
+  <% }) %>
+</nav>
+
+<form class="search" method="get" action="/admin">
+  <% if (status) { %><input type="hidden" name="statut" value="<%= status %>"><% } %>
+  <input type="search" name="q" value="<%= q %>" placeholder="Rechercher : nom, email, identifiant, téléphone, adresse…">
+  <button class="btn btn-ghost">Rechercher</button>
+</form>
+
+<% if (!clients.length) { %>
+  <div class="card center muted">
+    <% if (total === 0) { %>Aucun client pour le moment. Cliquez sur « Inviter un client » pour envoyer les premiers accès.<% } else { %>Aucun client ne correspond.<% } %>
+  </div>
+<% } else { %>
+  <div class="table-wrap card flush">
+    <table class="table">
+      <thead><tr><th>Client</th><th>Identifiant</th><th>Statut</th><th>Installation</th><th>Demandes</th><th>Créé le</th></tr></thead>
+      <tbody>
+        <% clients.forEach((c) => { %>
+          <tr class="clickable" onclick="location.href='/admin/clients/<%= c.id %>'">
+            <td>
+              <a href="/admin/clients/<%= c.id %>"><strong><%= c.nom || '—' %></strong></a>
+              <div class="muted small"><%= c.email %><%= c.telephone ? ' · ' + c.telephone : '' %></div>
+            </td>
+            <td><code><%= c.login_id %></code></td>
+            <td><span class="badge badge-<%= c.status %>"><%= stepLabel(c.status) %></span><% if (c.status === 'invite' && c.last_login_at) { %><div class="muted small">Connecté, fiche non envoyée</div><% } %></td>
+            <td><%= fmtDate(c.installation_date) || '—' %></td>
+            <td><% if (c.open_requests) { %><span class="badge badge-alert"><%= c.open_requests %> ouverte(s)</span><% } else { %>—<% } %></td>
+            <td class="small"><%= fmtDate(c.created_at) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+<%- include('../partials/footer') %>

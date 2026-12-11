@@ -1,0 +1,9 @@
+<% const current = STEP_KEYS.indexOf(status); %>
+<ol class="steps">
+  <% STEPS.forEach((s, i) => { %>
+    <li class="<%= i < current ? 'done' : i === current ? 'current' : '' %>">
+      <span class="dot"><%= i < current ? '✓' : i + 1 %></span>
+      <span class="step-label"><%= s.label %></span>
+    </li>
+  <% }) %>
+</ol>

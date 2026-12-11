@@ -1,0 +1,23 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <h1>Inviter un client</h1>
+  <p class="muted">Un identifiant et un mot de passe sont générés automatiquement et envoyés au client dans l’email ci-dessous.</p>
+</div>
+<% if (!smtpConfigured) { %>
+  <div class="alert alert-warning">L’envoi d’emails n’est pas encore configuré : les accès s’afficheront à l’écran pour que vous puissiez les transmettre vous-même.</div>
+<% } %>
+<% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+<form method="post" action="/admin/inviter" class="form card">
+  <label class="field"><span class="label">Email du client</span><input type="email" name="email" value="<%= values.email %>" required autofocus></label>
+  <% if (error && error.includes('existe déjà')) { %>
+    <label class="checkbox"><input type="checkbox" name="confirm_duplicate" value="1"> Créer quand même un nouveau dossier pour cet email</label>
+  <% } %>
+  <label class="field"><span class="label">Objet de l’email</span><input name="subject" value="<%= values.subject %>" required></label>
+  <label class="field">
+    <span class="label">Message</span>
+    <textarea name="body" rows="16" required><%= values.body %></textarea>
+    <span class="hint">Variables remplacées automatiquement : <code>{lien}</code> <code>{identifiant}</code> <code>{mot_de_passe}</code>. Si vous les retirez, les accès sont ajoutés à la fin du message.</span>
+  </label>
+  <div class="actions"><a class="btn btn-ghost" href="/admin">Annuler</a><button class="btn">Créer les accès et envoyer</button></div>
+</form>
+<%- include('../partials/footer') %>

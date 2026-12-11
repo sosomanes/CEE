@@ -1,0 +1,77 @@
+require('dotenv').config({ quiet: true });
+const path = require('path');
+const express = require('express');
+const cookieSession = require('cookie-session');
+const config = require('./config');
+const constants = require('./constants');
+const { fmtDate } = require('./util');
+
+const app = express();
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, '..', 'views'));
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'SAMEORIGIN',
+    'Referrer-Policy': 'same-origin',
+  });
+  next();
+});
+app.use('/static', express.static(path.join(__dirname, '..', 'public'), { maxAge: '1d' }));
+app.use(express.urlencoded({ extended: false, limit: '100kb' }));
+app.use(cookieSession({
+  name: 'gee_session',
+  keys: [config.sessionSecret],
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: config.isProd,
+  maxAge: 8 * 60 * 60 * 1000,
+}));
+
+// Protection CSRF : les formulaires doivent venir de ce site.
+app.use((req, res, next) => {
+  if (req.method !== 'POST') return next();
+  const origin = req.get('origin') || req.get('referer');
+  if (origin) {
+    try {
+      if (new URL(origin).host === req.get('host')) return next();
+    } catch { /* origine invalide */ }
+    return res.status(403).send('Requête refusée.');
+  }
+  next();
+});
+
+// Messages flash + helpers disponibles dans toutes les vues.
+app.use((req, res, next) => {
+  res.locals.flash = req.session.flash || null;
+  if (req.session.flash) req.session.flash = null;
+  req.flash = (type, msg) => { req.session.flash = { type, msg }; };
+  res.locals.area = 'client';
+  res.locals.client = null;
+  res.locals.isAdmin = !!req.session.admin;
+  res.locals.companyName = config.companyName;
+  res.locals.baseUrl = config.baseUrl;
+  res.locals.fmtDate = fmtDate;
+  Object.assign(res.locals, constants);
+  next();
+});
+
+app.use('/admin', require('./routes/admin'));
+app.use('/', require('./routes/client'));
+
+app.use((req, res) => res.status(404).render('error', { title: 'Page introuvable', message: 'Cette page n’existe pas.' }));
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).render('error', { title: 'Erreur', message: 'Une erreur est survenue. Merci de réessayer.' });
+});
+
+if (require.main === module) {
+  app.listen(config.port, () => {
+    console.log(`Site prêt : ${config.baseUrl}  (admin : ${config.baseUrl}/admin)`);
+  });
+}
+
+module.exports = app;

@@ -1,0 +1,40 @@
+const path = require('path');
+const crypto = require('crypto');
+
+const root = path.join(__dirname, '..');
+const port = Number(process.env.PORT) || 3000;
+const isProd = process.env.NODE_ENV === 'production';
+
+let adminPassword = process.env.ADMIN_PASSWORD;
+if (!adminPassword) {
+  if (isProd) throw new Error('ADMIN_PASSWORD doit être défini en production.');
+  adminPassword = crypto.randomBytes(6).toString('base64url');
+  console.warn(`[config] ADMIN_PASSWORD non défini : mot de passe admin temporaire = ${adminPassword}`);
+}
+
+let sessionSecret = process.env.SESSION_SECRET;
+if (!sessionSecret) {
+  if (isProd) throw new Error('SESSION_SECRET doit être défini en production.');
+  sessionSecret = crypto.randomBytes(32).toString('hex');
+}
+
+module.exports = {
+  port,
+  isProd,
+  baseUrl: (process.env.BASE_URL || `http://localhost:${port}`).replace(/\/+$/, ''),
+  adminUser: process.env.ADMIN_USER || 'admin',
+  adminPassword,
+  sessionSecret,
+  dataDir: path.resolve(root, process.env.DATA_DIR || 'data'),
+  maxPdfBytes: 10 * 1024 * 1024,
+  companyName: 'Groupe Expert Écologie',
+  smtp: {
+    host: process.env.SMTP_HOST || '',
+    port: Number(process.env.SMTP_PORT) || 587,
+    secure: process.env.SMTP_SECURE === 'true',
+    user: process.env.SMTP_USER || '',
+    pass: process.env.SMTP_PASS || '',
+  },
+  mailFrom: process.env.MAIL_FROM || 'Groupe Expert Écologie <no-reply@localhost>',
+  adminNotifyEmail: process.env.ADMIN_NOTIFY_EMAIL || '',
+};
