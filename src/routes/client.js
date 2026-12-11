@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 const db = require('../db');
 const config = require('../config');
 const { requireClient, tooManyAttempts, recordFailure, clearFailures } = require('../auth');
-const { uploadPdf, checkPdf, savePdf, deletePdf, pdfPath, validateForm } = require('../form');
+const { uploadPdf, checkPdf, savePdf, deletePdf, ensurePdf, validateForm } = require('../form');
 const { notifyAdmin } = require('../mail');
 const { str, passwordStamp } = require('../util');
 
@@ -107,8 +107,8 @@ router.post('/espace/fiche', requireClient, loadClient, uploadPdf, async (req, r
   res.redirect('/espace');
 });
 
-router.get('/espace/pdf', requireClient, loadClient, (req, res) => {
-  const file = pdfPath(req.client.pdf_file);
+router.get('/espace/pdf', requireClient, loadClient, async (req, res) => {
+  const file = await ensurePdf(req.client.pdf_file);
   if (!file) return res.status(404).send('Aucun fichier.');
   res.download(file, req.client.pdf_name || 'avis.pdf');
 });

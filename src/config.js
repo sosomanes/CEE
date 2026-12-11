@@ -1,7 +1,8 @@
 const path = require('path');
 const crypto = require('crypto');
 
-const root = path.join(__dirname, '..');
+// APP_ROOT permet de retrouver views/ et public/ quand le code est empaqueté (Netlify).
+const root = process.env.APP_ROOT || path.join(__dirname, '..');
 const port = Number(process.env.PORT) || 3000;
 const isProd = process.env.NODE_ENV === 'production';
 
@@ -21,14 +22,18 @@ if (!sessionSecret) {
 module.exports = {
   port,
   isProd,
+  root,
+  // 'netlify' : base et PDF sauvegardés dans Netlify Blobs (voir netlify/functions/app.js).
+  storage: process.env.CEE_STORAGE || 'disk',
   // Nombre de proxys devant le site (Render : 1). Sans proxy : 0, sinon l'IP peut être falsifiée.
   trustProxy: process.env.TRUST_PROXY !== undefined ? Number(process.env.TRUST_PROXY) || 0 : (process.env.RENDER ? 1 : 0),
-  baseUrl: (process.env.BASE_URL || process.env.RENDER_EXTERNAL_URL || `http://localhost:${port}`).replace(/\/+$/, ''),
+  baseUrl: (process.env.BASE_URL || process.env.RENDER_EXTERNAL_URL || process.env.URL || `http://localhost:${port}`).replace(/\/+$/, ''),
   adminUser: process.env.ADMIN_USER || 'admin',
   adminPassword,
   sessionSecret,
   dataDir: path.resolve(root, process.env.DATA_DIR || 'data'),
-  maxPdfBytes: 10 * 1024 * 1024,
+  maxPdfMb: Number(process.env.PDF_MAX_MB) || 10,
+  get maxPdfBytes() { return this.maxPdfMb * 1024 * 1024; },
   companyName: 'Groupe Expert Écologie',
   smtp: {
     host: process.env.SMTP_HOST || '',

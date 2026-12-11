@@ -3,6 +3,7 @@ const path = require('path');
 const crypto = require('crypto');
 const multer = require('multer');
 const config = require('./config');
+const files = require('./files');
 const { CHOICES } = require('./constants');
 const { str, isEmail } = require('./util');
 
@@ -37,6 +38,7 @@ function checkPdf(file) {
 function savePdf(file) {
   const name = crypto.randomBytes(16).toString('hex') + '.pdf';
   fs.writeFileSync(path.join(config.dataDir, 'uploads', name), file.buffer);
+  files.onSaved(name, file.buffer);
   const original = path.basename(file.originalname).replace(/[^\p{L}\p{N} ._()-]/gu, '_').slice(0, 120) || 'avis.pdf';
   return { file: name, name: original };
 }
@@ -44,6 +46,7 @@ function savePdf(file) {
 function deletePdf(fileName) {
   if (!fileName || !/^[a-f0-9]{32}\.pdf$/.test(fileName)) return;
   fs.rmSync(path.join(config.dataDir, 'uploads', fileName), { force: true });
+  files.onDeleted(fileName);
 }
 
 function pdfPath(fileName) {
@@ -99,4 +102,12 @@ function validateForm(body) {
   return { data, errors };
 }
 
-module.exports = { uploadPdf, checkPdf, savePdf, deletePdf, pdfPath, validateForm };
+/** Chemin local du PDF, récupéré depuis le stockage externe si besoin. */
+async function ensurePdf(fileName) {
+  const p = pdfPath(fileName);
+  if (!p) return null;
+  if (!fs.existsSync(p)) await files.fetchMissing(fileName, p);
+  return fs.existsSync(p) ? p : null;
+}
+
+module.exports = { uploadPdf, checkPdf, savePdf, deletePdf, pdfPath, ensurePdf, validateForm };

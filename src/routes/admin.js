@@ -5,7 +5,7 @@ const config = require('../config');
 const { STEPS, STEP_KEYS, stepLabel, REQUEST_STATUSES } = require('../constants');
 const { requireAdmin, tooManyAttempts, recordFailure, clearFailures } = require('../auth');
 const { sendMail, fillInvite, DEFAULT_INVITE_SUBJECT, DEFAULT_INVITE_BODY, smtpConfigured } = require('../mail');
-const { pdfPath, deletePdf } = require('../form');
+const { ensurePdf, deletePdf } = require('../form');
 const { newLoginId, newPassword, isEmail, str, safeEqual } = require('../util');
 
 const router = express.Router();
@@ -110,8 +110,8 @@ router.get('/clients/:id', loadClient, (req, res) => {
   });
 });
 
-router.get('/clients/:id/pdf', loadClient, (req, res) => {
-  const file = pdfPath(req.client.pdf_file);
+router.get('/clients/:id/pdf', loadClient, async (req, res) => {
+  const file = await ensurePdf(req.client.pdf_file);
   if (!file) return res.status(404).send('Aucun fichier.');
   if (req.query.voir === '1') {
     res.type('application/pdf');

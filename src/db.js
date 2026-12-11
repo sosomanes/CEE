@@ -1,14 +1,23 @@
 const fs = require('fs');
 const path = require('path');
-const { DatabaseSync } = require('node:sqlite');
+// getBuiltinModule évite que l'empaquetage de Netlify (esbuild) ne réécrive « node:sqlite ».
+const { DatabaseSync } = process.getBuiltinModule ? process.getBuiltinModule('node:sqlite') : require('node:sqlite');
 const config = require('./config');
 const { now } = require('./util');
 
 fs.mkdirSync(path.join(config.dataDir, 'uploads'), { recursive: true });
-const db = new DatabaseSync(path.join(config.dataDir, 'cee.sqlite'));
-db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+const DB_FILE = path.join(config.dataDir, 'cee.sqlite');
+let db;
 
-db.exec(`
+/** Ouvre (ou rouvre) la base. Sur Netlify, le fichier est remplacé entre deux requêtes. */
+function open() {
+  db = new DatabaseSync(DB_FILE);
+  // Sur Netlify, un seul fichier (pas de WAL) pour pouvoir le sauvegarder tel quel.
+  db.exec(`PRAGMA journal_mode = ${config.storage === 'netlify' ? 'DELETE' : 'WAL'}; PRAGMA foreign_keys = ON;`);
+  db.exec(SCHEMA);
+}
+
+const SCHEMA = `
 CREATE TABLE IF NOT EXISTS clients (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   login_id TEXT NOT NULL UNIQUE,
@@ -43,13 +52,16 @@ CREATE TABLE IF NOT EXISTS events (
 );
 CREATE INDEX IF NOT EXISTS idx_requests_client ON requests(client_id);
 CREATE INDEX IF NOT EXISTS idx_events_client ON events(client_id);
-`);
+`;
+open();
 
 const FORM_FIELDS = ['nom', 'adresse', 'telephone', 'contact_email', 'surface', 'compteur', 'type_chauffage',
   'nb_radiateurs', 'type_radiateurs', 'isolation', 'chaudiere', 'marque_chaudiere'];
 
 module.exports = {
   FORM_FIELDS,
+  DB_FILE,
+  reopen() { db.close(); open(); },
 
   // --- Clients ---
   createClient({ loginId, email, passwordHash }) {

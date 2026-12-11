@@ -50,6 +50,16 @@ Le site a besoin d'un serveur Node.js avec un disque persistant, par exemple Ren
 
 Variables à définir en production : `NODE_ENV=production`, `BASE_URL` (l'adresse publique en https), `ADMIN_USER`, `ADMIN_PASSWORD`, `SESSION_SECRET`, `DATA_DIR` (le chemin du disque persistant) et les variables SMTP.
 
+### Sur Netlify (gratuit, pour tester)
+
+Le fichier `netlify.toml` est prêt. Le site tourne dans une fonction Netlify ; la base et les PDF sont gardés dans **Netlify Blobs**.
+1. Sur https://app.netlify.com : **Add new project → Import an existing project → GitHub → CEE**.
+2. Ne touchez pas aux réglages de build (ils viennent de `netlify.toml`).
+3. Dans **Environment variables**, ajoutez `ADMIN_PASSWORD` (le mot de passe de l'admin).
+4. **Deploy**. L'adresse est du type `https://xxxx.netlify.app`.
+
+Limites de ce mode : PDF de 4 Mo maximum, et deux enregistrements exactement simultanés peuvent s'écraser. Pour de vrais clients, préférez un hébergement Node.js classique (ci-dessous).
+
 ### Sur Render
 
 Le fichier `render.yaml` est prêt :

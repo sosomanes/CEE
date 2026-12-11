@@ -59,13 +59,14 @@
     const hint = zone.querySelector('[data-file-hint]');
     const initialName = name.textContent;
     const initialHint = hint.textContent;
+    const maxMb = Number(zone.dataset.maxMb) || 10;
     function update() {
       const f = input.files[0];
       if (f && (!/\.pdf$/i.test(f.name) || (f.type && f.type !== 'application/pdf'))) {
         alert('Seuls les fichiers PDF sont acceptés.');
         input.value = '';
-      } else if (f && f.size > 10 * 1024 * 1024) {
-        alert('Le fichier dépasse 10 Mo.');
+      } else if (f && f.size > maxMb * 1024 * 1024) {
+        alert('Le fichier dépasse ' + maxMb + ' Mo.');
         input.value = '';
       }
       const file = input.files[0];

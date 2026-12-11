@@ -65,12 +65,12 @@
       <% if (values.pdf_file) { %>
         <div class="current-file"><%- icon('file') %><span>Fichier actuel : <a href="/espace/pdf"><%= values.pdf_name %></a></span></div>
       <% } %>
-      <label class="dropzone">
+      <label class="dropzone" data-max-mb="<%= maxPdfMb %>">
         <input type="file" name="avis" <%- errors.avis ? 'aria-invalid="true" aria-describedby="err-avis"' : '' %> accept="application/pdf,.pdf" <%= values.pdf_file ? '' : 'required' %>>
         <span class="dropzone-icon"><%- icon('upload') %></span>
         <span>
           <strong data-file-name><%= values.pdf_file ? 'Remplacer le fichier (facultatif)' : 'Cliquez ou glissez votre avis d’imposition ici' %></strong>
-          <span class="muted" data-file-hint>Un seul fichier, uniquement en PDF, 10 Mo maximum</span>
+          <span class="muted" data-file-hint>Un seul fichier, uniquement en PDF, <%= maxPdfMb %> Mo maximum</span>
         </span>
       </label>
       <% if (errors.avis) { %><span class="error" id="err-avis"><%= errors.avis %></span><% } %>

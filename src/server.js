@@ -8,8 +8,9 @@ const { fmtDate } = require('./util');
 const { icon } = require('./icons');
 
 const app = express();
+app.engine('ejs', require('ejs').__express);
 app.set('view engine', 'ejs');
-app.set('views', path.join(__dirname, '..', 'views'));
+app.set('views', path.join(config.root, 'views'));
 app.set('trust proxy', config.trustProxy);
 app.disable('x-powered-by');
 
@@ -37,7 +38,7 @@ app.use((req, res, next) => {
   if (config.isProd) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   next();
 });
-app.use('/static', express.static(path.join(__dirname, '..', 'public'), { maxAge: '1d' }));
+app.use('/static', express.static(path.join(config.root, 'public'), { maxAge: '1d' }));
 app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 app.use(cookieSession({
   name: 'gee_session',
@@ -54,7 +55,8 @@ app.use((req, res, next) => {
   const origin = req.get('origin') || req.get('referer');
   if (origin) {
     try {
-      if (new URL(origin).host === req.get('host')) return next();
+      const host = new URL(origin).host;
+      if (host === req.get('host') || host === new URL(config.baseUrl).host) return next();
     } catch { /* origine invalide */ }
     return res.status(403).send('Requête refusée.');
   }
@@ -71,6 +73,7 @@ app.use((req, res, next) => {
   res.locals.isAdmin = !!req.session.admin;
   res.locals.companyName = config.companyName;
   res.locals.baseUrl = config.baseUrl;
+  res.locals.maxPdfMb = config.maxPdfMb;
   res.locals.fmtDate = fmtDate;
   res.locals.icon = icon;
   res.locals.path = req.path;

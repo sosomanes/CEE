@@ -1,0 +1,28 @@
+# Mise en ligne de test sur Netlify (gratuit).
+# Le site tourne dans une fonction ; la base et les PDF sont gardés dans Netlify Blobs.
+# Variables à définir dans Netlify : ADMIN_PASSWORD et SESSION_SECRET.
+
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  node_bundler = "esbuild"
+  included_files = ["views/**"]
+  external_node_modules = ["express", "ejs", "multer", "nodemailer", "cookie-session", "bcryptjs", "dotenv", "serverless-http", "@netlify/blobs"]
+
+# Les fichiers du dossier public/ sont servis directement sous /static/...
+[[redirects]]
+  from = "/static/*"
+  to = "/:splat"
+  status = 200
+
+# ... et tout le reste passe par le site.
+[[redirects]]
+  from = "/*"
+  to = "/.netlify/functions/app/:splat"
+  status = 200
+  force = true
