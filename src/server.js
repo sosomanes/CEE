@@ -73,6 +73,7 @@ app.use((req, res, next) => {
   res.locals.isAdmin = !!req.session.admin;
   res.locals.companyName = config.companyName;
   res.locals.baseUrl = config.baseUrl;
+  res.locals.adminPath = config.adminPath;
   res.locals.maxPdfMb = config.maxPdfMb;
   res.locals.fmtDate = fmtDate;
   res.locals.icon = icon;
@@ -82,7 +83,10 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use('/admin', require('./routes/admin'));
+// Aucun moteur de recherche ne doit indexer le site (sans révéler l'adresse de l'admin).
+app.get('/robots.txt', (req, res) => res.type('text/plain').send('User-agent: *\nDisallow: /\n'));
+
+app.use(config.adminPath, require('./routes/admin'));
 app.use('/', require('./routes/client'));
 
 app.use((req, res) => res.status(404).render('error', { title: 'Page introuvable', message: 'Cette page n’existe pas.' }));
@@ -93,7 +97,7 @@ app.use((err, req, res, next) => {
 
 if (require.main === module) {
   app.listen(config.port, () => {
-    console.log(`Site prêt : ${config.baseUrl}  (admin : ${config.baseUrl}/admin)`);
+    console.log(`Site prêt : ${config.baseUrl}  (admin : ${config.baseUrl}${config.adminPath})`);
   });
 }
 

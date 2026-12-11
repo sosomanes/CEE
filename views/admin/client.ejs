@@ -1,5 +1,5 @@
 <%- include('../partials/header') %>
-<a class="back-link" href="/admin"><%- icon('back') %>Tous les clients</a>
+<a class="back-link" href="<%= adminPath %>"><%- icon('back') %>Tous les clients</a>
 <div class="page-head row reveal">
   <div class="client-head">
     <span class="avatar lg <%= c.nom ? '' : 'empty' %>"><%= c.nom ? initials(c.nom) : '?' %></span>
@@ -21,7 +21,7 @@
     <section class="card reveal" style="--d: 1">
       <h2 class="section-title">Avancement</h2>
       <%- include('../partials/steps', { status: c.status }) %>
-      <form method="post" action="/admin/clients/<%= c.id %>/statut" class="form inline-form">
+      <form method="post" action="<%= adminPath %>/clients/<%= c.id %>/statut" class="form inline-form">
         <label class="field">
           <span class="label">Statut</span>
           <select name="status">
@@ -48,7 +48,7 @@
           </div>
           <p class="muted small">Le <%= fmtDate(r.created_at, true) %></p>
           <p class="pre"><%= r.message %></p>
-          <form method="post" action="/admin/demandes/<%= r.id %>" class="form">
+          <form method="post" action="<%= adminPath %>/demandes/<%= r.id %>" class="form">
             <label class="field"><span class="label">Réponse au client (visible dans son espace)</span><textarea name="reply" rows="3"><%= r.admin_reply %></textarea></label>
             <div class="inline-form">
               <select name="status" aria-label="Statut de la demande"><% REQUEST_STATUSES.forEach((s) => { %><option value="<%= s.key %>" <%= r.status === s.key ? 'selected' : '' %>><%= s.label %></option><% }) %></select>
@@ -91,8 +91,8 @@
           <div class="pdf-row">
             <span class="pdf-ic"><%- icon('file') %></span>
             <div class="pdf-meta"><strong><%= c.pdf_name %></strong><span class="muted small">Reçu le <%= fmtDate(c.pdf_uploaded_at, true) %></span></div>
-            <a class="btn btn-small" href="/admin/clients/<%= c.id %>/pdf?voir=1" target="_blank" rel="noopener"><%- icon('eye') %>Ouvrir</a>
-            <a class="btn btn-ghost btn-small" href="/admin/clients/<%= c.id %>/pdf"><%- icon('download') %>Télécharger</a>
+            <a class="btn btn-small" href="<%= adminPath %>/clients/<%= c.id %>/pdf?voir=1" target="_blank" rel="noopener"><%- icon('eye') %>Ouvrir</a>
+            <a class="btn btn-ghost btn-small" href="<%= adminPath %>/clients/<%= c.id %>/pdf"><%- icon('download') %>Télécharger</a>
           </div>
         <% } %>
       <% } %>
@@ -102,7 +102,7 @@
   <aside>
     <section class="card reveal" style="--d: 4" id="note">
       <h2 class="section-title">Note interne</h2>
-      <form method="post" action="/admin/clients/<%= c.id %>/note" class="form">
+      <form method="post" action="<%= adminPath %>/clients/<%= c.id %>/note" class="form">
         <textarea name="note" rows="5" aria-label="Note interne" placeholder="Visible uniquement par vous"><%= c.admin_note %></textarea>
         <button class="btn btn-small">Enregistrer</button>
       </form>
@@ -111,7 +111,7 @@
     <section class="card reveal" style="--d: 5">
       <h2 class="section-title">Accès du client</h2>
       <p class="small">Identifiant : <code><%= c.login_id %></code></p>
-      <form method="post" action="/admin/clients/<%= c.id %>/nouveaux-acces" data-confirm="Générer un nouveau mot de passe et l’envoyer à <%= c.email %> ? L’ancien ne fonctionnera plus.">
+      <form method="post" action="<%= adminPath %>/clients/<%= c.id %>/nouveaux-acces" data-confirm="Générer un nouveau mot de passe et l’envoyer à <%= c.email %> ? L’ancien ne fonctionnera plus.">
         <button class="btn btn-ghost btn-small"><%- icon('key') %>Générer de nouveaux accès</button>
       </form>
     </section>
@@ -125,7 +125,7 @@
 
     <section class="card danger reveal" style="--d: 7" id="danger">
       <h2 class="section-title">Supprimer le client</h2>
-      <form method="post" action="/admin/clients/<%= c.id %>/supprimer" class="form">
+      <form method="post" action="<%= adminPath %>/clients/<%= c.id %>/supprimer" class="form">
         <label class="field"><span class="label small">Recopiez <code><%= c.login_id %></code> pour confirmer</span><input name="confirm" autocomplete="off"></label>
         <button class="btn btn-danger btn-small">Supprimer définitivement</button>
       </form>

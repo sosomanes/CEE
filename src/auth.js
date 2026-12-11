@@ -1,4 +1,6 @@
 // Limiteur simple de tentatives de connexion (en mémoire).
+const config = require('./config');
+
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 10;
 // Le compteur global de l'admin est plus large, pour qu'un attaquant ne puisse pas bloquer l'admin à lui seul.
@@ -31,7 +33,7 @@ setInterval(() => {
 
 function requireAdmin(req, res, next) {
   if (req.session && req.session.admin) return next();
-  res.redirect('/admin/connexion');
+  res.redirect(config.adminPath + '/connexion');
 }
 function requireClient(req, res, next) {
   if (req.session && req.session.clientId) return next();

@@ -2,7 +2,7 @@
 
 Site pour l'opération PAC air/eau :
 
-- **Admin** (`/admin`) : vous invitez un client en écrivant l'email qu'il va recevoir. Un **identifiant** (`GEE-XXXXXX`) et un **mot de passe** sont générés automatiquement et envoyés dans cet email. Vous suivez ensuite chaque client : fiche, avis d'imposition (PDF), statut du dossier, date d'installation, demandes, note interne et historique.
+- **Admin** (adresse secrète, par défaut `/espace-gestion-rgwukg43y3`, modifiable avec la variable `ADMIN_PATH`) : vous invitez un client en écrivant l'email qu'il va recevoir. Un **identifiant** (`GEE-XXXXXX`) et un **mot de passe** sont générés automatiquement et envoyés dans cet email. Vous suivez ensuite chaque client : fiche, avis d'imposition (PDF), statut du dossier, date d'installation, demandes, note interne et historique.
 - **Client** (`/connexion`) : il se connecte avec ses accès, remplit la fiche (relevé technique et informations) et joint **un seul fichier, uniquement en PDF** (son avis d'imposition). Il suit ensuite l'avancement de son dossier et peut envoyer des demandes.
 
 ## Étapes du dossier
@@ -27,7 +27,7 @@ npm start
 ```
 
 - Espace client : http://localhost:3000/connexion
-- Admin : http://localhost:3000/admin (identifiants `ADMIN_USER` / `ADMIN_PASSWORD` du fichier `.env`)
+- Admin : http://localhost:3000/espace-gestion-rgwukg43y3 (identifiants `ADMIN_USER` / `ADMIN_PASSWORD` du fichier `.env`)
 
 Sans configuration SMTP, les emails ne partent pas. Ils sont enregistrés dans `data/outbox/` et les accès s'affichent à l'écran dans l'admin.
 
@@ -78,4 +78,5 @@ L'offre gratuite efface les données à chaque redémarrage (tests uniquement). 
 - En-têtes de sécurité : politique de contenu (CSP) qui n'autorise que les scripts du site, HSTS en production, protection contre l'intégration dans d'autres sites.
 - Les formulaires venant d'un autre site sont refusés.
 - Les PDF sont vérifiés (extension et contenu réel), limités à 10 Mo, et ne sont accessibles qu'au client concerné et à l'admin.
-- Les pages ne sont pas indexées par les moteurs de recherche.
+- L'admin n'est pas à `/admin` (qui affiche « Page introuvable ») mais à une adresse secrète réglable avec `ADMIN_PATH`. C'est une protection en plus : le mot de passe reste indispensable.
+- Les pages ne sont pas indexées par les moteurs de recherche (`robots.txt` et balise `noindex`).

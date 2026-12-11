@@ -28,6 +28,8 @@ module.exports = {
   // Nombre de proxys devant le site (Render : 1). Sans proxy : 0, sinon l'IP peut être falsifiée.
   trustProxy: process.env.TRUST_PROXY !== undefined ? Number(process.env.TRUST_PROXY) || 0 : (process.env.RENDER ? 1 : 0),
   baseUrl: (process.env.BASE_URL || process.env.RENDER_EXTERNAL_URL || process.env.URL || `http://localhost:${port}`).replace(/\/+$/, ''),
+  // Adresse de l'espace admin. Gardez-la secrète ; changez-la avec la variable ADMIN_PATH.
+  adminPath: '/' + (process.env.ADMIN_PATH || 'espace-gestion-rgwukg43y3').replace(/^\/+|\/+$/g, ''),
   adminUser: process.env.ADMIN_USER || 'admin',
   adminPassword,
   sessionSecret,

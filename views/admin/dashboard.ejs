@@ -10,20 +10,20 @@
 </div>
 
 <div class="stats">
-  <a class="stat reveal" style="--d: 1" href="/admin"><span class="stat-icon"><%- icon('users') %></span><div class="stat-value" data-count="<%= total %>"><%= total %></div><div class="stat-label">Clients au total</div></a>
-  <a class="stat amber reveal" style="--d: 2" href="/admin?statut=invite"><span class="stat-icon"><%- icon('clock') %></span><div class="stat-value" data-count="<%= counts.invite || 0 %>"><%= counts.invite || 0 %></div><div class="stat-label">En attente de fiche</div></a>
-  <a class="stat blue reveal" style="--d: 3" href="/admin?statut=fiche_recue"><span class="stat-icon"><%- icon('chart') %></span><div class="stat-value" data-count="<%= enCours %>"><%= enCours %></div><div class="stat-label">Dossiers en cours</div></a>
-  <a class="stat <%= openReq ? 'alert-stat' : '' %> reveal" style="--d: 4" href="/admin/demandes?statut=nouvelle"><span class="stat-icon"><%- icon('inbox') %></span><div class="stat-value" data-count="<%= openReq %>"><%= openReq %></div><div class="stat-label">Demandes à traiter</div></a>
+  <a class="stat reveal" style="--d: 1" href="<%= adminPath %>"><span class="stat-icon"><%- icon('users') %></span><div class="stat-value" data-count="<%= total %>"><%= total %></div><div class="stat-label">Clients au total</div></a>
+  <a class="stat amber reveal" style="--d: 2" href="<%= adminPath %>?statut=invite"><span class="stat-icon"><%- icon('clock') %></span><div class="stat-value" data-count="<%= counts.invite || 0 %>"><%= counts.invite || 0 %></div><div class="stat-label">En attente de fiche</div></a>
+  <a class="stat blue reveal" style="--d: 3" href="<%= adminPath %>?statut=fiche_recue"><span class="stat-icon"><%- icon('chart') %></span><div class="stat-value" data-count="<%= enCours %>"><%= enCours %></div><div class="stat-label">Dossiers en cours</div></a>
+  <a class="stat <%= openReq ? 'alert-stat' : '' %> reveal" style="--d: 4" href="<%= adminPath %>/demandes?statut=nouvelle"><span class="stat-icon"><%- icon('inbox') %></span><div class="stat-value" data-count="<%= openReq %>"><%= openReq %></div><div class="stat-label">Demandes à traiter</div></a>
 </div>
 
 <nav class="tabs reveal" style="--d: 5">
-  <a class="<%= !status ? 'active' : '' %>" href="/admin<%= q ? '?q=' + encodeURIComponent(q) : '' %>">Tous <span class="count"><%= total %></span></a>
+  <a class="<%= !status ? 'active' : '' %>" href="<%= adminPath %><%= q ? '?q=' + encodeURIComponent(q) : '' %>">Tous <span class="count"><%= total %></span></a>
   <% STEPS.forEach((s) => { %>
-    <a class="<%= status === s.key ? 'active' : '' %>" href="/admin?statut=<%= s.key %><%= q ? '&q=' + encodeURIComponent(q) : '' %>"><%= s.label %> <span class="count"><%= counts[s.key] || 0 %></span></a>
+    <a class="<%= status === s.key ? 'active' : '' %>" href="<%= adminPath %>?statut=<%= s.key %><%= q ? '&q=' + encodeURIComponent(q) : '' %>"><%= s.label %> <span class="count"><%= counts[s.key] || 0 %></span></a>
   <% }) %>
 </nav>
 
-<form class="search reveal" style="--d: 6" method="get" action="/admin">
+<form class="search reveal" style="--d: 6" method="get" action="<%= adminPath %>">
   <% if (status) { %><input type="hidden" name="statut" value="<%= status %>"><% } %>
   <span class="input-icon"><%- icon('search') %><input type="search" name="q" aria-label="Rechercher un client" value="<%= q %>" placeholder="Rechercher : nom, email, identifiant, téléphone, adresse…"></span>
   <button class="btn btn-ghost">Rechercher</button>
@@ -35,7 +35,7 @@
     <% if (total === 0) { %>
       <h2>Aucun client pour le moment</h2>
       <p>Invitez votre premier client : il recevra ses accès par email pour remplir sa fiche.</p>
-      <a class="btn" href="/admin/inviter"><%- icon('plus') %>Inviter un client</a>
+      <a class="btn" href="<%= adminPath %>/inviter"><%- icon('plus') %>Inviter un client</a>
     <% } else { %>
       <h2>Aucun résultat</h2>
       <p>Aucun client ne correspond à votre recherche.</p>
@@ -47,12 +47,12 @@
       <thead><tr><th>Client</th><th>Identifiant</th><th>Statut</th><th>Installation</th><th>Demandes</th><th>Créé le</th></tr></thead>
       <tbody>
         <% clients.forEach((c, i) => { %>
-          <tr class="clickable" style="--i: <%= i %>" data-href="/admin/clients/<%= c.id %>">
+          <tr class="clickable" style="--i: <%= i %>" data-href="<%= adminPath %>/clients/<%= c.id %>">
             <td>
               <div class="client-cell">
                 <span class="avatar <%= c.nom ? '' : 'empty' %>"><%= c.nom ? initials(c.nom) : '?' %></span>
                 <div>
-                  <a href="/admin/clients/<%= c.id %>"><strong><%= c.nom || 'Fiche non remplie' %></strong></a>
+                  <a href="<%= adminPath %>/clients/<%= c.id %>"><strong><%= c.nom || 'Fiche non remplie' %></strong></a>
                   <div class="muted small"><%= c.email %><%= c.telephone ? ' · ' + c.telephone : '' %></div>
                 </div>
               </div>

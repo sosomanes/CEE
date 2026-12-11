@@ -3,6 +3,6 @@
   <%- icon('leaf') %>
   <h1><%= title %></h1>
   <p><%= message %></p>
-  <a class="btn" href="<%= area === 'admin' ? '/admin' : '/' %>"><%- icon('back') %>Retour</a>
+  <a class="btn" href="<%= area === 'admin' ? adminPath : '/' %>"><%- icon('back') %>Retour</a>
 </div>
 <%- include('partials/footer') %>

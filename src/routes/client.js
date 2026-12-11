@@ -101,7 +101,7 @@ router.post('/espace/fiche', requireClient, loadClient, uploadPdf, async (req, r
   db.addEvent(client.id, firstTime ? 'Fiche envoyée par le client' : 'Fiche modifiée par le client');
   await notifyAdmin(
     `${firstTime ? 'Nouvelle fiche' : 'Fiche modifiée'} – ${data.nom} (${client.login_id})`,
-    `${data.nom} (${client.login_id}) a ${firstTime ? 'envoyé' : 'modifié'} sa fiche.\n\n${config.baseUrl}/admin/clients/${client.id}`,
+    `${data.nom} (${client.login_id}) a ${firstTime ? 'envoyé' : 'modifié'} sa fiche.\n\n${config.baseUrl}${config.adminPath}/clients/${client.id}`,
   );
   req.flash('success', firstTime ? 'Merci ! Votre fiche a bien été envoyée.' : 'Votre fiche a été mise à jour.');
   res.redirect('/espace');
@@ -124,7 +124,7 @@ router.post('/espace/demandes', requireClient, loadClient, async (req, res) => {
   db.addEvent(req.client.id, `Nouvelle demande : ${subject}`);
   await notifyAdmin(
     `Nouvelle demande – ${req.client.nom || req.client.login_id}`,
-    `Objet : ${subject}\n\n${message}\n\n${config.baseUrl}/admin/clients/${req.client.id}`,
+    `Objet : ${subject}\n\n${message}\n\n${config.baseUrl}${config.adminPath}/clients/${req.client.id}`,
   );
   req.flash('success', 'Votre demande a bien été envoyée. Nous revenons vers vous rapidement.');
   res.redirect('/espace#demandes');

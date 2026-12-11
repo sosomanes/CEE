@@ -12,7 +12,7 @@
       <h1>Connexion admin</h1>
       <p class="sub">Accès réservé à l’équipe <%= companyName %>.</p>
       <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
-      <form method="post" action="/admin/connexion" class="form card">
+      <form method="post" action="<%= adminPath %>/connexion" class="form card">
         <label class="field"><span class="label">Utilisateur</span><span class="input-icon"><%- icon('user') %><input name="username" autocomplete="username" required autofocus></span></label>
         <label class="field"><span class="label">Mot de passe</span><span class="input-icon has-toggle"><%- icon('lock') %><input type="password" name="password" autocomplete="current-password" required><button type="button" class="pw-toggle" aria-label="Afficher le mot de passe"><%- icon('eye') %></button></span></label>
         <button class="btn btn-block">Se connecter <%- icon('arrow', 'arrow') %></button>

@@ -2,9 +2,9 @@
 <% const total = Object.values(counts).reduce((a, b) => a + b, 0); %>
 <div class="page-head reveal"><span class="eyebrow">Suivi</span><h1>Demandes des clients</h1></div>
 <nav class="tabs reveal" style="--d: 1">
-  <a class="<%= !status ? 'active' : '' %>" href="/admin/demandes">Toutes <span class="count"><%= total %></span></a>
+  <a class="<%= !status ? 'active' : '' %>" href="<%= adminPath %>/demandes">Toutes <span class="count"><%= total %></span></a>
   <% REQUEST_STATUSES.forEach((s) => { %>
-    <a class="<%= status === s.key ? 'active' : '' %>" href="/admin/demandes?statut=<%= s.key %>"><%= s.label %> <span class="count"><%= counts[s.key] || 0 %></span></a>
+    <a class="<%= status === s.key ? 'active' : '' %>" href="<%= adminPath %>/demandes?statut=<%= s.key %>"><%= s.label %> <span class="count"><%= counts[s.key] || 0 %></span></a>
   <% }) %>
 </nav>
 <% if (!requests.length) { %><div class="card empty-state reveal" style="--d: 2"><%- icon('inbox') %><h2>Aucune demande</h2><p>Les demandes envoyées par vos clients apparaîtront ici.</p></div><% } %>
@@ -13,12 +13,12 @@
     <div class="request-head">
       <div>
         <strong><%= r.subject %></strong>
-        <div class="muted small"><a href="/admin/clients/<%= r.client_id %>"><%= r.nom || r.email %></a> · <code><%= r.login_id %></code> · <%= fmtDate(r.created_at, true) %></div>
+        <div class="muted small"><a href="<%= adminPath %>/clients/<%= r.client_id %>"><%= r.nom || r.email %></a> · <code><%= r.login_id %></code> · <%= fmtDate(r.created_at, true) %></div>
       </div>
       <span class="badge badge-req-<%= r.status %>"><%= requestLabel(r.status) %></span>
     </div>
     <p class="pre"><%= r.message %></p>
-    <form method="post" action="/admin/demandes/<%= r.id %>" class="form">
+    <form method="post" action="<%= adminPath %>/demandes/<%= r.id %>" class="form">
       <input type="hidden" name="back" value="list">
       <label class="field"><span class="label">Réponse au client</span><textarea name="reply" rows="2"><%= r.admin_reply %></textarea></label>
       <div class="inline-form">

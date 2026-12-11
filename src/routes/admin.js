@@ -9,11 +9,12 @@ const { ensurePdf, deletePdf } = require('../form');
 const { newLoginId, newPassword, isEmail, str, safeEqual } = require('../util');
 
 const router = express.Router();
+const A = config.adminPath;
 router.use((req, res, next) => { res.locals.area = 'admin'; next(); });
 
 // --- Connexion ---
 router.get('/connexion', (req, res) => {
-  if (req.session.admin) return res.redirect('/admin');
+  if (req.session.admin) return res.redirect(`${A}`);
   res.render('admin/login', { title: 'Connexion admin', error: null });
 });
 
@@ -31,12 +32,12 @@ router.post('/connexion', (req, res) => {
   }
   clearFailures(ipKey, userKey);
   req.session = { admin: true };
-  res.redirect('/admin');
+  res.redirect(`${A}`);
 });
 
 router.post('/deconnexion', (req, res) => {
   req.session = null;
-  res.redirect('/admin/connexion');
+  res.redirect(`${A}/connexion`);
 });
 
 router.use(requireAdmin);
@@ -126,7 +127,7 @@ router.post('/clients/:id/statut', loadClient, async (req, res) => {
   const status = STEP_KEYS.includes(req.body?.status) ? req.body.status : c.status;
   const date = /^\d{4}-\d{2}-\d{2}$/.test(req.body?.installation_date || '') ? req.body.installation_date : null;
   const changed = status !== c.status || (date || null) !== (c.installation_date || null);
-  if (!changed) { req.flash('info', 'Aucun changement.'); return res.redirect(`/admin/clients/${c.id}`); }
+  if (!changed) { req.flash('info', 'Aucun changement.'); return res.redirect(`${A}/clients/${c.id}`); }
 
   db.setStatus(c.id, status, date);
   db.addEvent(c.id, `Statut : ${stepLabel(status)}${date ? ` (installation le ${date.split('-').reverse().join('/')})` : ''}`);
@@ -141,13 +142,13 @@ router.post('/clients/:id/statut', loadClient, async (req, res) => {
     msg += mail.sent ? ' Le client a été prévenu par email.' : ` (Email non envoyé : ${mail.error})`;
   }
   req.flash('success', msg);
-  res.redirect(`/admin/clients/${c.id}`);
+  res.redirect(`${A}/clients/${c.id}`);
 });
 
 router.post('/clients/:id/note', loadClient, (req, res) => {
   db.setNote(req.client.id, str(req.body?.note, 5000));
   req.flash('success', 'Note enregistrée.');
-  res.redirect(`/admin/clients/${req.client.id}#note`);
+  res.redirect(`${A}/clients/${req.client.id}#note`);
 });
 
 router.post('/clients/:id/nouveaux-acces', loadClient, async (req, res) => {
@@ -162,12 +163,12 @@ router.post('/clients/:id/nouveaux-acces', loadClient, async (req, res) => {
 router.post('/clients/:id/supprimer', loadClient, (req, res) => {
   if (req.body?.confirm !== req.client.login_id) {
     req.flash('error', 'Pour supprimer, recopiez exactement l’identifiant du client.');
-    return res.redirect(`/admin/clients/${req.client.id}#danger`);
+    return res.redirect(`${A}/clients/${req.client.id}#danger`);
   }
   deletePdf(req.client.pdf_file);
   db.deleteClient(req.client.id);
   req.flash('success', `Le client ${req.client.login_id} a été supprimé.`);
-  res.redirect('/admin');
+  res.redirect(`${A}`);
 });
 
 // --- Demandes ---
@@ -200,7 +201,7 @@ router.post('/demandes/:id', async (req, res) => {
     msg += mail.sent ? ' Le client a été prévenu par email.' : ` (Email non envoyé : ${mail.error})`;
   }
   req.flash('success', msg);
-  res.redirect(req.body?.back === 'list' ? '/admin/demandes' : `/admin/clients/${r.client_id}#demandes`);
+  res.redirect(req.body?.back === 'list' ? `${A}/demandes` : `${A}/clients/${r.client_id}#demandes`);
 });
 
 module.exports = router;
