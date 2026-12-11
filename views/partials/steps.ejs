@@ -1,8 +1,10 @@
-<% const current = STEP_KEYS.indexOf(status); %>
+<% const current = STEP_KEYS.indexOf(status); const pct = Math.round((current / (STEPS.length - 1)) * 100); %>
+<div class="progress-head"><span>Étape <%= current + 1 %> sur <%= STEPS.length %></span><strong><%= pct %> %</strong></div>
+<div class="progress"><span style="--p: <%= Math.max(pct, 3) %>%"></span></div>
 <ol class="steps">
   <% STEPS.forEach((s, i) => { %>
-    <li class="<%= i < current ? 'done' : i === current ? 'current' : '' %>">
-      <span class="dot"><%= i < current ? '✓' : i + 1 %></span>
+    <li class="<%= i < current ? 'done' : i === current ? 'current' : '' %>" style="--i: <%= i %>">
+      <span class="dot"><% if (i < current) { %><%- icon('check') %><% } else { %><%= i + 1 %><% } %></span>
       <span class="step-label"><%= s.label %></span>
     </li>
   <% }) %>

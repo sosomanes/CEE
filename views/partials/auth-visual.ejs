@@ -1,0 +1,20 @@
+<div class="auth-visual">
+  <span class="blob b1"></span><span class="blob b2"></span>
+  <span class="auth-logo"><img src="/static/img/logo.png" alt="<%= companyName %>"></span>
+  <div>
+    <h2><%- heading %></h2>
+    <p class="lead"><%= lead %></p>
+    <ul class="features">
+      <% features.forEach(([ic, text], i) => { %><li style="--i: <%= i %>"><span class="fi"><%- icon(ic) %></span><%= text %></li><% }) %>
+    </ul>
+  </div>
+  <svg class="house" viewBox="0 0 200 160" fill="none" aria-hidden="true">
+    <path d="M100 8 18 78h22v70h120V78h22L100 8Z" fill="rgba(255,255,255,.06)" stroke="rgba(183,240,143,.55)" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M100 8 18 78l40-6 42-36Z" fill="rgba(124,201,90,.35)"/>
+    <rect x="86" y="70" width="12" height="12" rx="2" fill="rgba(183,240,143,.8)"/><rect x="102" y="70" width="12" height="12" rx="2" fill="rgba(183,240,143,.8)"/>
+    <rect x="86" y="86" width="12" height="12" rx="2" fill="rgba(183,240,143,.8)"/><rect x="102" y="86" width="12" height="12" rx="2" fill="rgba(183,240,143,.8)"/>
+    <rect x="128" y="112" width="26" height="30" rx="4" stroke="rgba(183,240,143,.55)" stroke-width="2.5"/>
+    <path d="M134 122h14M134 129h14" stroke="rgba(183,240,143,.55)" stroke-width="2" stroke-linecap="round"/>
+  </svg>
+  <div class="auth-foot">© <%= new Date().getFullYear() %> <%= companyName %></div>
+</div>

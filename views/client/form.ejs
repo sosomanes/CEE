@@ -1,13 +1,14 @@
 <%- include('../partials/header') %>
-<div class="page-head">
-  <h1>Ma fiche – Opération PAC air/eau</h1>
+<div class="page-head reveal">
+  <span class="eyebrow">Opération PAC air/eau</span>
+  <h1>Ma fiche</h1>
   <p class="muted">Merci de compléter toutes les informations ci-dessous et de joindre votre avis d’imposition.</p>
 </div>
 <% if (formError) { %><div class="alert alert-error"><%= formError %></div><% } %>
 
 <form method="post" action="/espace/fiche" enctype="multipart/form-data" class="form" novalidate>
-  <section class="card">
-    <h2 class="section-title">1. Informations client</h2>
+  <section class="card reveal" style="--d: 1">
+    <h2 class="section-title"><span class="section-num">1</span>Informations client</h2>
     <div class="grid-2">
       <label class="field <%= errors.nom ? 'has-error' : '' %>">
         <span class="label">Nom et prénom</span>
@@ -32,8 +33,8 @@
     </div>
   </section>
 
-  <section class="card">
-    <h2 class="section-title">2. Relevé technique</h2>
+  <section class="card reveal" style="--d: 2">
+    <h2 class="section-title"><span class="section-num">2</span>Relevé technique</h2>
     <div class="grid-2">
       <label class="field <%= errors.surface ? 'has-error' : '' %>">
         <span class="label">Surface chauffée</span>
@@ -58,21 +59,27 @@
     </div>
   </section>
 
-  <section class="card">
-    <h2 class="section-title">3. Avis d’imposition</h2>
+  <section class="card reveal" style="--d: 3">
+    <h2 class="section-title"><span class="section-num">3</span>Avis d’imposition</h2>
     <div class="field <%= errors.avis ? 'has-error' : '' %>">
-      <span class="label">Fichier PDF uniquement (10 Mo maximum)</span>
       <% if (values.pdf_file) { %>
-        <p class="muted">Fichier actuel : <a href="/espace/pdf"><%= values.pdf_name %></a>. Vous pouvez le remplacer en choisissant un nouveau fichier.</p>
+        <div class="current-file"><%- icon('file') %><span>Fichier actuel : <a href="/espace/pdf"><%= values.pdf_name %></a></span></div>
       <% } %>
-      <input type="file" name="avis" accept="application/pdf,.pdf" <%= values.pdf_file ? '' : 'required' %>>
+      <label class="dropzone">
+        <input type="file" name="avis" accept="application/pdf,.pdf" <%= values.pdf_file ? '' : 'required' %>>
+        <span class="dropzone-icon"><%- icon('upload') %></span>
+        <span>
+          <strong data-file-name><%= values.pdf_file ? 'Remplacer le fichier (facultatif)' : 'Cliquez ou glissez votre avis d’imposition ici' %></strong>
+          <span class="muted" data-file-hint>Un seul fichier, uniquement en PDF, 10 Mo maximum</span>
+        </span>
+      </label>
       <% if (errors.avis) { %><span class="error"><%= errors.avis %></span><% } %>
     </div>
   </section>
 
-  <div class="actions">
+  <div class="actions reveal" style="--d: 4">
     <% if (client.form_submitted_at) { %><a class="btn btn-ghost" href="/espace">Annuler</a><% } %>
-    <button class="btn">Envoyer ma fiche</button>
+    <button class="btn">Envoyer ma fiche <%- icon('arrow', 'arrow') %></button>
   </div>
 </form>
 
@@ -88,13 +95,6 @@
     }
     radios.forEach((r) => r.addEventListener('change', update));
     update();
-    // Refuse tout autre fichier qu'un PDF avant l'envoi.
-    const file = document.querySelector('input[name="avis"]');
-    file.addEventListener('change', function () {
-      const f = file.files[0];
-      if (f && !/\.pdf$/i.test(f.name)) { alert('Seuls les fichiers PDF sont acceptés.'); file.value = ''; }
-      else if (f && f.size > 10 * 1024 * 1024) { alert('Le fichier dépasse 10 Mo.'); file.value = ''; }
-    });
   })();
 </script>
 <%- include('../partials/footer') %>

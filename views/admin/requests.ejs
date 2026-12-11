@@ -1,15 +1,15 @@
 <%- include('../partials/header') %>
 <% const total = Object.values(counts).reduce((a, b) => a + b, 0); %>
-<div class="page-head"><h1>Demandes des clients</h1></div>
-<nav class="tabs">
+<div class="page-head reveal"><span class="eyebrow">Suivi</span><h1>Demandes des clients</h1></div>
+<nav class="tabs reveal" style="--d: 1">
   <a class="<%= !status ? 'active' : '' %>" href="/admin/demandes">Toutes <span class="count"><%= total %></span></a>
   <% REQUEST_STATUSES.forEach((s) => { %>
     <a class="<%= status === s.key ? 'active' : '' %>" href="/admin/demandes?statut=<%= s.key %>"><%= s.label %> <span class="count"><%= counts[s.key] || 0 %></span></a>
   <% }) %>
 </nav>
-<% if (!requests.length) { %><div class="card center muted">Aucune demande.</div><% } %>
-<% requests.forEach((r) => { %>
-  <div class="card request">
+<% if (!requests.length) { %><div class="card empty-state reveal" style="--d: 2"><%- icon('inbox') %><h2>Aucune demande</h2><p>Les demandes envoyées par vos clients apparaîtront ici.</p></div><% } %>
+<% requests.forEach((r, i) => { %>
+  <div class="card request reveal" style="--d: <%= Math.min(i + 2, 10) %>">
     <div class="request-head">
       <div>
         <strong><%= r.subject %></strong>

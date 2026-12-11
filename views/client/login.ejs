@@ -1,18 +1,30 @@
-<%- include('../partials/header') %>
-<div class="card narrow">
-  <h1>Mon espace client</h1>
-  <p class="muted">Connectez-vous avec l’identifiant et le mot de passe reçus par email.</p>
-  <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
-  <form method="post" action="/connexion" class="form">
-    <label class="field">
-      <span class="label">Identifiant</span>
-      <input name="login_id" value="<%= loginId %>" placeholder="GEE-XXXXXX" autocomplete="username" autocapitalize="characters" required autofocus>
-    </label>
-    <label class="field">
-      <span class="label">Mot de passe</span>
-      <input type="password" name="password" autocomplete="current-password" required>
-    </label>
-    <button class="btn btn-block">Se connecter</button>
-  </form>
+<%- include('../partials/header', { bodyClass: 'auth-page' }) %>
+<div class="auth">
+  <%- include('../partials/auth-visual', {
+    heading: 'Votre projet de <em>pompe à chaleur</em>, suivi pas à pas.',
+    lead: 'Remplissez votre fiche, transmettez votre avis d’imposition et suivez l’avancement de votre dossier en temps réel.',
+    features: [['file', 'Une fiche simple à remplir en quelques minutes'], ['chart', 'L’avancement de votre dossier, étape par étape'], ['chat', 'Une question ? Envoyez-nous une demande']],
+  }) %>
+  <div class="auth-form">
+    <div class="auth-card">
+      <div class="mobile-logo"><img src="/static/img/logo.png" alt="<%= companyName %>"></div>
+      <span class="eyebrow">Espace client</span>
+      <h1>Bienvenue</h1>
+      <p class="sub">Connectez-vous avec l’identifiant et le mot de passe reçus par email.</p>
+      <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+      <form method="post" action="/connexion" class="form card">
+        <label class="field">
+          <span class="label">Identifiant</span>
+          <span class="input-icon"><%- icon('user') %><input name="login_id" value="<%= loginId %>" placeholder="GEE-XXXXXX" autocomplete="username" autocapitalize="characters" required autofocus></span>
+        </label>
+        <label class="field">
+          <span class="label">Mot de passe</span>
+          <span class="input-icon has-toggle"><%- icon('lock') %><input type="password" name="password" autocomplete="current-password" required><button type="button" class="pw-toggle" aria-label="Afficher le mot de passe"><%- icon('eye') %></button></span>
+        </label>
+        <button class="btn btn-block">Se connecter <%- icon('arrow', 'arrow') %></button>
+      </form>
+      <p class="auth-help">Vous n’avez pas reçu vos accès ? Contactez votre conseiller.</p>
+    </div>
+  </div>
 </div>
 <%- include('../partials/footer') %>

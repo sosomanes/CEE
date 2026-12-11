@@ -4,11 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#123d2c">
   <title><%= title %> – <%= companyName %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="icon" href="/static/img/logo.png">
+  <script src="/static/js/app.js" defer></script>
 </head>
-<body class="area-<%= area %>">
+<body class="area-<%= area %> <%= locals.bodyClass || '' %>">
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="<%= area === 'admin' ? '/admin' : '/espace' %>">
@@ -17,19 +22,21 @@
     </a>
     <% if (area === 'admin' && isAdmin) { %>
       <nav class="nav">
-        <a href="/admin">Clients</a>
-        <a href="/admin/demandes">Demandes</a>
-        <a class="btn btn-small" href="/admin/inviter">+ Inviter un client</a>
-        <form method="post" action="/admin/deconnexion"><button class="link">Déconnexion</button></form>
+        <a class="nav-link <%= path === '/admin' || path.startsWith('/admin/clients') ? 'active' : '' %>" href="/admin"><%- icon('users') %><span>Clients</span></a>
+        <a class="nav-link <%= path.startsWith('/admin/demandes') ? 'active' : '' %>" href="/admin/demandes"><%- icon('inbox') %><span>Demandes</span></a>
+        <span class="nav-sep"></span>
+        <a class="btn btn-small" href="/admin/inviter"><%- icon('plus') %>Inviter</a>
+        <form method="post" action="/admin/deconnexion"><button class="link" title="Déconnexion"><%- icon('logout') %><span>Déconnexion</span></button></form>
       </nav>
     <% } else if (client) { %>
       <nav class="nav">
-        <span class="muted"><%= client.login_id %></span>
-        <a href="/espace/mot-de-passe">Mot de passe</a>
-        <form method="post" action="/deconnexion"><button class="link">Déconnexion</button></form>
+        <span class="nav-id"><%= client.login_id %></span>
+        <a class="nav-link <%= path === '/espace' ? 'active' : '' %>" href="/espace"><%- icon('home') %><span>Mon dossier</span></a>
+        <a class="nav-link <%= path === '/espace/mot-de-passe' ? 'active' : '' %>" href="/espace/mot-de-passe"><%- icon('key') %><span>Mot de passe</span></a>
+        <form method="post" action="/deconnexion"><button class="link" title="Déconnexion"><%- icon('logout') %><span>Déconnexion</span></button></form>
       </nav>
     <% } %>
   </div>
 </header>
 <main class="container">
-<% if (flash) { %><div class="alert alert-<%= flash.type %>"><%= flash.msg %></div><% } %>
+<% if (flash) { %><div class="alert alert-<%= flash.type %>" data-autohide><%= flash.msg %></div><% } %>

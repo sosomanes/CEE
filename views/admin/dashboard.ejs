@@ -1,49 +1,68 @@
 <%- include('../partials/header') %>
-<% const total = Object.values(counts).reduce((a, b) => a + b, 0); %>
-<div class="page-head row">
-  <h1>Clients</h1>
-  <a class="btn" href="/admin/inviter">+ Inviter un client</a>
+<% const total = Object.values(counts).reduce((a, b) => a + b, 0);
+   const enCours = (counts.fiche_recue || 0) + (counts.devis_signe || 0) + (counts.photos || 0) + (counts.date_fixee || 0);
+   const openReq = (requestCounts.nouvelle || 0) + (requestCounts.en_cours || 0); %>
+<div class="page-head row reveal">
+  <div>
+    <span class="eyebrow">Tableau de bord</span>
+    <h1>Clients</h1>
+  </div>
+  <a class="btn" href="/admin/inviter"><%- icon('plus') %>Inviter un client</a>
 </div>
 
-<% if ((requestCounts.nouvelle || 0) > 0) { %>
-  <a class="alert alert-info block" href="/admin/demandes?statut=nouvelle">
-    <%= requestCounts.nouvelle %> nouvelle(s) demande(s) client à traiter →
-  </a>
-<% } %>
+<div class="stats">
+  <a class="stat reveal" style="--d: 1" href="/admin"><span class="stat-icon"><%- icon('users') %></span><div class="stat-value" data-count="<%= total %>"><%= total %></div><div class="stat-label">Clients au total</div></a>
+  <a class="stat amber reveal" style="--d: 2" href="/admin?statut=invite"><span class="stat-icon"><%- icon('clock') %></span><div class="stat-value" data-count="<%= counts.invite || 0 %>"><%= counts.invite || 0 %></div><div class="stat-label">En attente de fiche</div></a>
+  <a class="stat blue reveal" style="--d: 3" href="/admin?statut=fiche_recue"><span class="stat-icon"><%- icon('chart') %></span><div class="stat-value" data-count="<%= enCours %>"><%= enCours %></div><div class="stat-label">Dossiers en cours</div></a>
+  <a class="stat <%= openReq ? 'alert-stat' : '' %> reveal" style="--d: 4" href="/admin/demandes?statut=nouvelle"><span class="stat-icon"><%- icon('inbox') %></span><div class="stat-value" data-count="<%= openReq %>"><%= openReq %></div><div class="stat-label">Demandes à traiter</div></a>
+</div>
 
-<nav class="tabs">
+<nav class="tabs reveal" style="--d: 5">
   <a class="<%= !status ? 'active' : '' %>" href="/admin<%= q ? '?q=' + encodeURIComponent(q) : '' %>">Tous <span class="count"><%= total %></span></a>
   <% STEPS.forEach((s) => { %>
     <a class="<%= status === s.key ? 'active' : '' %>" href="/admin?statut=<%= s.key %><%= q ? '&q=' + encodeURIComponent(q) : '' %>"><%= s.label %> <span class="count"><%= counts[s.key] || 0 %></span></a>
   <% }) %>
 </nav>
 
-<form class="search" method="get" action="/admin">
+<form class="search reveal" style="--d: 6" method="get" action="/admin">
   <% if (status) { %><input type="hidden" name="statut" value="<%= status %>"><% } %>
-  <input type="search" name="q" value="<%= q %>" placeholder="Rechercher : nom, email, identifiant, téléphone, adresse…">
+  <span class="input-icon"><%- icon('search') %><input type="search" name="q" value="<%= q %>" placeholder="Rechercher : nom, email, identifiant, téléphone, adresse…"></span>
   <button class="btn btn-ghost">Rechercher</button>
 </form>
 
 <% if (!clients.length) { %>
-  <div class="card center muted">
-    <% if (total === 0) { %>Aucun client pour le moment. Cliquez sur « Inviter un client » pour envoyer les premiers accès.<% } else { %>Aucun client ne correspond.<% } %>
+  <div class="card empty-state reveal" style="--d: 7">
+    <%- icon('users') %>
+    <% if (total === 0) { %>
+      <h2>Aucun client pour le moment</h2>
+      <p>Invitez votre premier client : il recevra ses accès par email pour remplir sa fiche.</p>
+      <a class="btn" href="/admin/inviter"><%- icon('plus') %>Inviter un client</a>
+    <% } else { %>
+      <h2>Aucun résultat</h2>
+      <p>Aucun client ne correspond à votre recherche.</p>
+    <% } %>
   </div>
 <% } else { %>
-  <div class="table-wrap card flush">
+  <div class="table-wrap card flush reveal" style="--d: 7">
     <table class="table">
       <thead><tr><th>Client</th><th>Identifiant</th><th>Statut</th><th>Installation</th><th>Demandes</th><th>Créé le</th></tr></thead>
       <tbody>
-        <% clients.forEach((c) => { %>
-          <tr class="clickable" onclick="location.href='/admin/clients/<%= c.id %>'">
+        <% clients.forEach((c, i) => { %>
+          <tr class="clickable" style="--i: <%= i %>" data-href="/admin/clients/<%= c.id %>">
             <td>
-              <a href="/admin/clients/<%= c.id %>"><strong><%= c.nom || '—' %></strong></a>
-              <div class="muted small"><%= c.email %><%= c.telephone ? ' · ' + c.telephone : '' %></div>
+              <div class="client-cell">
+                <span class="avatar <%= c.nom ? '' : 'empty' %>"><%= c.nom ? initials(c.nom) : '?' %></span>
+                <div>
+                  <a href="/admin/clients/<%= c.id %>"><strong><%= c.nom || 'Fiche non remplie' %></strong></a>
+                  <div class="muted small"><%= c.email %><%= c.telephone ? ' · ' + c.telephone : '' %></div>
+                </div>
+              </div>
             </td>
             <td><code><%= c.login_id %></code></td>
-            <td><span class="badge badge-<%= c.status %>"><%= stepLabel(c.status) %></span><% if (c.status === 'invite' && c.last_login_at) { %><div class="muted small">Connecté, fiche non envoyée</div><% } %></td>
+            <td><span class="badge badge-<%= c.status %>"><%= stepLabel(c.status) %></span><% if (c.status === 'invite' && c.last_login_at) { %><div class="muted small" style="margin-top:.25rem">Connecté, fiche non envoyée</div><% } %></td>
             <td><%= fmtDate(c.installation_date) || '—' %></td>
-            <td><% if (c.open_requests) { %><span class="badge badge-alert"><%= c.open_requests %> ouverte(s)</span><% } else { %>—<% } %></td>
-            <td class="small"><%= fmtDate(c.created_at) %></td>
+            <td><% if (c.open_requests) { %><span class="badge badge-alert"><%= c.open_requests %> ouverte<%= c.open_requests > 1 ? 's' : '' %></span><% } else { %><span class="muted">—</span><% } %></td>
+            <td class="small muted"><%= fmtDate(c.created_at) %></td>
           </tr>
         <% }) %>
       </tbody>

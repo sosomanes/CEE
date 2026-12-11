@@ -1,16 +1,24 @@
 <%- include('../partials/header') %>
-<p><a href="/admin" class="muted">← Tous les clients</a></p>
-<div class="page-head row">
-  <div>
-    <h1><%= c.nom || 'Fiche non remplie' %></h1>
-    <p class="muted"><code><%= c.login_id %></code> · <%= c.email %> · créé le <%= fmtDate(c.created_at) %><%= c.last_login_at ? ' · dernière connexion le ' + fmtDate(c.last_login_at, true) : ' · jamais connecté' %></p>
+<a class="back-link" href="/admin"><%- icon('back') %>Tous les clients</a>
+<div class="page-head row reveal">
+  <div class="client-head">
+    <span class="avatar lg <%= c.nom ? '' : 'empty' %>"><%= c.nom ? initials(c.nom) : '?' %></span>
+    <div>
+      <h1><%= c.nom || 'Fiche non remplie' %></h1>
+      <div class="meta">
+        <span><code><%= c.login_id %></code></span>
+        <span><%- icon('mail') %><%= c.email %></span>
+        <span><%- icon('calendar') %>Créé le <%= fmtDate(c.created_at) %></span>
+        <span><%- icon('clock') %><%= c.last_login_at ? 'Dernière connexion le ' + fmtDate(c.last_login_at, true) : 'Jamais connecté' %></span>
+      </div>
+    </div>
   </div>
   <span class="badge badge-<%= c.status %> big"><%= stepLabel(c.status) %></span>
 </div>
 
 <div class="layout-2">
   <div>
-    <section class="card">
+    <section class="card reveal" style="--d: 1">
       <h2 class="section-title">Avancement</h2>
       <%- include('../partials/steps', { status: c.status }) %>
       <form method="post" action="/admin/clients/<%= c.id %>/statut" class="form inline-form">
@@ -25,11 +33,11 @@
           <input type="date" name="installation_date" value="<%= c.installation_date || '' %>">
         </label>
         <label class="checkbox"><input type="checkbox" name="notify" value="1"> Prévenir le client par email</label>
-        <button class="btn">Mettre à jour</button>
+        <button class="btn"><%- icon('check') %>Mettre à jour</button>
       </form>
     </section>
 
-    <section class="card" id="demandes">
+    <section class="card reveal" style="--d: 2" id="demandes">
       <h2 class="section-title">Demandes du client (<%= requests.length %>)</h2>
       <% if (!requests.length) { %><p class="muted">Aucune demande.</p><% } %>
       <% requests.forEach((r) => { %>
@@ -52,7 +60,7 @@
       <% }) %>
     </section>
 
-    <section class="card">
+    <section class="card reveal" style="--d: 3">
       <h2 class="section-title">Fiche du client</h2>
       <% if (!c.form_submitted_at) { %>
         <p class="muted">Le client n’a pas encore rempli sa fiche.</p>
@@ -80,18 +88,19 @@
         </dl>
         <h3>Avis d’imposition</h3>
         <% if (c.pdf_file) { %>
-          <p>
-            <a class="btn btn-small" href="/admin/clients/<%= c.id %>/pdf?voir=1" target="_blank" rel="noopener">Ouvrir le PDF</a>
-            <a class="btn btn-ghost btn-small" href="/admin/clients/<%= c.id %>/pdf">Télécharger</a>
-            <span class="muted small"><%= c.pdf_name %> · reçu le <%= fmtDate(c.pdf_uploaded_at, true) %></span>
-          </p>
+          <div class="pdf-row">
+            <span class="pdf-ic"><%- icon('file') %></span>
+            <div class="pdf-meta"><strong><%= c.pdf_name %></strong><span class="muted small">Reçu le <%= fmtDate(c.pdf_uploaded_at, true) %></span></div>
+            <a class="btn btn-small" href="/admin/clients/<%= c.id %>/pdf?voir=1" target="_blank" rel="noopener"><%- icon('eye') %>Ouvrir</a>
+            <a class="btn btn-ghost btn-small" href="/admin/clients/<%= c.id %>/pdf"><%- icon('download') %>Télécharger</a>
+          </div>
         <% } %>
       <% } %>
     </section>
   </div>
 
   <aside>
-    <section class="card" id="note">
+    <section class="card reveal" style="--d: 4" id="note">
       <h2 class="section-title">Note interne</h2>
       <form method="post" action="/admin/clients/<%= c.id %>/note" class="form">
         <textarea name="note" rows="5" placeholder="Visible uniquement par vous"><%= c.admin_note %></textarea>
@@ -99,22 +108,22 @@
       </form>
     </section>
 
-    <section class="card">
+    <section class="card reveal" style="--d: 5">
       <h2 class="section-title">Accès du client</h2>
       <p class="small">Identifiant : <code><%= c.login_id %></code></p>
-      <form method="post" action="/admin/clients/<%= c.id %>/nouveaux-acces" onsubmit="return confirm('Générer un nouveau mot de passe et l’envoyer à <%= c.email %> ? L’ancien ne fonctionnera plus.')">
-        <button class="btn btn-ghost btn-small">Générer de nouveaux accès</button>
+      <form method="post" action="/admin/clients/<%= c.id %>/nouveaux-acces" data-confirm="Générer un nouveau mot de passe et l’envoyer à <%= c.email %> ? L’ancien ne fonctionnera plus.">
+        <button class="btn btn-ghost btn-small"><%- icon('key') %>Générer de nouveaux accès</button>
       </form>
     </section>
 
-    <section class="card">
+    <section class="card reveal" style="--d: 6">
       <h2 class="section-title">Historique</h2>
       <ul class="timeline">
-        <% events.forEach((e) => { %><li><span class="muted small"><%= fmtDate(e.created_at, true) %></span><br><%= e.message %></li><% }) %>
+        <% events.forEach((e, i) => { %><li style="--i: <%= i %>"><span class="muted small"><%= fmtDate(e.created_at, true) %></span><br><%= e.message %></li><% }) %>
       </ul>
     </section>
 
-    <section class="card danger" id="danger">
+    <section class="card danger reveal" style="--d: 7" id="danger">
       <h2 class="section-title">Supprimer le client</h2>
       <form method="post" action="/admin/clients/<%= c.id %>/supprimer" class="form">
         <label class="field"><span class="label small">Recopiez <code><%= c.login_id %></code> pour confirmer</span><input name="confirm" autocomplete="off"></label>

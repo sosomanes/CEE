@@ -1,0 +1,102 @@
+// Interactions de l'interface (aucune dépendance).
+(function () {
+  'use strict';
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Messages de confirmation : disparaissent après quelques secondes.
+  document.querySelectorAll('.alert[data-autohide]').forEach((el) => {
+    if (!el.classList.contains('alert-success') && !el.classList.contains('alert-info')) return;
+    setTimeout(() => {
+      el.classList.add('hide');
+      el.addEventListener('animationend', () => el.remove(), { once: true });
+    }, 5000);
+  });
+
+  // Afficher / masquer le mot de passe.
+  document.querySelectorAll('.pw-toggle').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const input = btn.parentElement.querySelector('input');
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+      btn.style.color = show ? 'var(--g-700)' : '';
+    });
+  });
+
+  // Boutons « Copier ».
+  document.querySelectorAll('[data-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(btn.dataset.copy); } catch { return; }
+      const html = btn.innerHTML;
+      btn.classList.add('copied');
+      btn.textContent = 'Copié ✓';
+      setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = html; }, 1600);
+    });
+  });
+
+  // Lignes du tableau cliquables.
+  document.querySelectorAll('tr[data-href]').forEach((tr) => {
+    tr.addEventListener('click', (e) => { if (!e.target.closest('a, button')) location.href = tr.dataset.href; });
+  });
+
+  // Zone de dépôt du PDF : nom du fichier, glisser-déposer, contrôle PDF uniquement.
+  document.querySelectorAll('.dropzone').forEach((zone) => {
+    const input = zone.querySelector('input[type=file]');
+    const name = zone.querySelector('[data-file-name]');
+    const hint = zone.querySelector('[data-file-hint]');
+    const initialName = name.textContent;
+    const initialHint = hint.textContent;
+    function update() {
+      const f = input.files[0];
+      if (f && (!/\.pdf$/i.test(f.name) || (f.type && f.type !== 'application/pdf'))) {
+        alert('Seuls les fichiers PDF sont acceptés.');
+        input.value = '';
+      } else if (f && f.size > 10 * 1024 * 1024) {
+        alert('Le fichier dépasse 10 Mo.');
+        input.value = '';
+      }
+      const file = input.files[0];
+      zone.classList.toggle('has-file', !!file);
+      name.textContent = file ? file.name : initialName;
+      hint.textContent = file ? (file.size / 1024 / 1024).toFixed(2) + ' Mo · PDF prêt à être envoyé' : initialHint;
+    }
+    input.addEventListener('change', update);
+    ['dragenter', 'dragover'].forEach((ev) => zone.addEventListener(ev, () => zone.classList.add('dragover')));
+    ['dragleave', 'drop'].forEach((ev) => zone.addEventListener(ev, () => zone.classList.remove('dragover')));
+    zone.addEventListener('drop', (e) => {
+      if (e.dataTransfer.files.length > 1) { e.preventDefault(); alert('Un seul fichier PDF est accepté.'); }
+      else setTimeout(update, 0);
+    });
+  });
+
+  // Compteurs animés du tableau de bord.
+  document.querySelectorAll('[data-count]').forEach((el) => {
+    const target = Number(el.dataset.count) || 0;
+    if (reduceMotion || target === 0) return;
+    const start = performance.now();
+    const duration = 900 + Math.min(target, 50) * 10;
+    el.textContent = '0';
+    (function tick(now) {
+      const t = Math.min((now - start) / duration, 1);
+      el.textContent = Math.round(target * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) requestAnimationFrame(tick);
+    })(start);
+  });
+
+  // Confirmation avant certaines actions.
+  document.querySelectorAll('form[data-confirm]').forEach((form) => {
+    form.addEventListener('submit', (e) => { if (!confirm(form.dataset.confirm)) e.preventDefault(); });
+  });
+
+  // Indicateur de chargement sur les boutons à l'envoi d'un formulaire.
+  document.querySelectorAll('form').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      if (e.defaultPrevented || form.method.toLowerCase() !== 'post') return;
+      const btn = e.submitter || form.querySelector('button:not([type=button])');
+      if (btn && btn.classList.contains('btn')) btn.classList.add('loading');
+    });
+  });
+  // Retour arrière du navigateur : on retire l'état de chargement.
+  window.addEventListener('pageshow', () => document.querySelectorAll('.btn.loading').forEach((b) => b.classList.remove('loading')));
+})();

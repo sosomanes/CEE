@@ -5,6 +5,7 @@ const cookieSession = require('cookie-session');
 const config = require('./config');
 const constants = require('./constants');
 const { fmtDate } = require('./util');
+const { icon } = require('./icons');
 
 const app = express();
 app.set('view engine', 'ejs');
@@ -55,6 +56,9 @@ app.use((req, res, next) => {
   res.locals.companyName = config.companyName;
   res.locals.baseUrl = config.baseUrl;
   res.locals.fmtDate = fmtDate;
+  res.locals.icon = icon;
+  res.locals.path = req.path;
+  res.locals.initials = (name) => (name || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   Object.assign(res.locals, constants);
   next();
 });

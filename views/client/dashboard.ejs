@@ -1,23 +1,24 @@
 <%- include('../partials/header') %>
 <% const step = STEPS.find((s) => s.key === client.status) || STEPS[0]; %>
-<div class="page-head">
-  <h1>Bonjour <%= client.nom || '' %></h1>
-  <p class="muted">Dossier <strong><%= client.login_id %></strong></p>
+<div class="page-head reveal">
+  <span class="eyebrow">Dossier <%= client.login_id %></span>
+  <h1>Bonjour <%= client.nom || '' %> 👋</h1>
+  <p class="muted">Voici où en est votre projet de pompe à chaleur air/eau.</p>
 </div>
 
-<section class="card">
+<section class="card reveal" style="--d: 1">
   <h2 class="section-title">Avancement de mon dossier</h2>
   <%- include('../partials/steps', { status: client.status }) %>
   <div class="status-box">
     <strong><%= step.label %></strong>
     <p><%= step.client %></p>
     <% if (client.installation_date) { %>
-      <p class="install-date">Date d’installation : <strong><%= fmtDate(client.installation_date) %></strong></p>
+      <p class="install-date"><%- icon('calendar') %><span>Installation prévue le <strong><%= fmtDate(client.installation_date) %></strong></span></p>
     <% } %>
   </div>
 </section>
 
-<section class="card" id="demandes">
+<section class="card reveal" style="--d: 2" id="demandes">
   <h2 class="section-title">Mes demandes</h2>
   <form method="post" action="/espace/demandes" class="form">
     <label class="field">
@@ -26,9 +27,9 @@
     </label>
     <label class="field">
       <span class="label">Message</span>
-      <textarea name="message" rows="4" maxlength="5000" required></textarea>
+      <textarea name="message" rows="4" maxlength="5000" placeholder="Écrivez votre message…" required></textarea>
     </label>
-    <button class="btn">Envoyer ma demande</button>
+    <div class="actions"><button class="btn"><%- icon('chat') %>Envoyer ma demande</button></div>
   </form>
 
   <% if (requests.length) { %>
@@ -42,7 +43,7 @@
           <p class="muted small">Envoyée le <%= fmtDate(r.created_at, true) %></p>
           <p class="pre"><%= r.message %></p>
           <% if (r.admin_reply) { %>
-            <div class="reply"><span class="small muted">Notre réponse :</span><p class="pre"><%= r.admin_reply %></p></div>
+            <div class="reply"><span class="reply-label"><%- icon('chat') %>Notre réponse</span><p class="pre"><%= r.admin_reply %></p></div>
           <% } %>
         </li>
       <% }) %>
@@ -50,7 +51,7 @@
   <% } %>
 </section>
 
-<section class="card">
+<section class="card reveal" style="--d: 3">
   <div class="section-row">
     <h2 class="section-title">Ma fiche</h2>
     <% if (canEdit) { %><a class="btn btn-ghost btn-small" href="/espace/fiche">Modifier</a><% } %>
