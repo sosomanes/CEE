@@ -1,0 +1,44 @@
+<%- include('../partials/header') %>
+<div class="page-head row reveal">
+  <div>
+    <span class="eyebrow">Équipe</span>
+    <h1>Commerciaux</h1>
+    <p class="muted">Chaque commercial a ses propres accès et crée ses dossiers clients.</p>
+  </div>
+  <a class="btn" href="<%= adminPath %>/commerciaux/ajouter"><%- icon('plus') %>Ajouter un commercial</a>
+</div>
+<% if (!commerciaux.length) { %>
+  <div class="card empty-state reveal" style="--d: 1">
+    <%- icon('users') %>
+    <h2>Aucun commercial pour le moment</h2>
+    <p>Ajoutez un commercial avec son email : son identifiant et son mot de passe sont générés et envoyés automatiquement.</p>
+    <a class="btn" href="<%= adminPath %>/commerciaux/ajouter"><%- icon('plus') %>Ajouter un commercial</a>
+  </div>
+<% } else { %>
+  <div class="table-wrap card flush reveal" style="--d: 1">
+    <table class="table">
+      <thead><tr><th>Commercial</th><th>Identifiant</th><th>Dossiers</th><th>En cours</th><th>Terminés</th><th>Dernière connexion</th></tr></thead>
+      <tbody>
+        <% commerciaux.forEach((c, i) => { %>
+          <tr class="clickable <%= c.active ? '' : 'inactive' %>" style="--i: <%= i %>" data-href="<%= adminPath %>/commerciaux/<%= c.id %>">
+            <td>
+              <div class="client-cell">
+                <span class="avatar <%= c.nom ? '' : 'empty' %>"><%= c.nom ? initials(c.nom) : '?' %></span>
+                <div>
+                  <a href="<%= adminPath %>/commerciaux/<%= c.id %>"><strong><%= c.nom || c.email %></strong></a>
+                  <div class="muted small"><%= c.email %><% if (!c.active) { %> · <span class="badge badge-alert">Désactivé</span><% } %></div>
+                </div>
+              </div>
+            </td>
+            <td data-label="Identifiant"><code><%= c.login_id %></code></td>
+            <td data-label="Dossiers"><strong><%= c.nb_dossiers %></strong></td>
+            <td data-label="En cours"><%= c.nb_en_cours %></td>
+            <td data-label="Terminés"><%= c.nb_termines %></td>
+            <td data-label="Dernière connexion" class="small muted"><%= c.last_login_at ? fmtDate(c.last_login_at, true) : 'Jamais connecté' %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+<%- include('../partials/footer') %>

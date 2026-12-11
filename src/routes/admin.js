@@ -43,132 +43,178 @@ router.post('/deconnexion', (req, res) => {
 
 router.use(requireAdmin);
 
-// --- Tableau de bord ---
+// --- Tableau de bord : tous les dossiers ---
 router.get('/', (req, res) => {
   const status = STEP_KEYS.includes(req.query.statut) ? req.query.statut : '';
   const q = str(req.query.q, 100);
+  const commercial = db.getCommercial(Number(req.query.commercial) || 0) || null;
   res.render('admin/dashboard', {
-    title: 'Clients',
-    clients: db.listClients({ status, q }),
-    counts: db.countByStatus(),
+    title: 'Dossiers',
+    dossiers: db.listDossiers({ status, q, commercialId: commercial?.id }),
+    counts: db.countByStatus(commercial?.id),
     requestCounts: db.countRequestsByStatus(),
+    commerciaux: db.listCommerciaux(),
+    commercial,
     status,
     q,
   });
 });
 
-// --- Invitation d'un client ---
-router.get('/inviter', (req, res) => {
-  res.render('admin/invite', {
-    title: 'Inviter un client',
-    values: { email: '', subject: DEFAULT_INVITE_SUBJECT, body: DEFAULT_INVITE_BODY },
-    error: null,
-    smtpConfigured: isConfigured(),
-  });
+// --- Commerciaux ---
+router.get('/commerciaux', (req, res) => {
+  res.render('admin/commerciaux', { title: 'Commerciaux', commerciaux: db.listCommerciaux() });
 });
 
-router.post('/inviter', async (req, res) => {
+const inviteView = (values, error) => ({ title: 'Ajouter un commercial', values, error, smtpConfigured: isConfigured() });
+
+router.get('/commerciaux/ajouter', (req, res) => {
+  res.render('admin/invite', inviteView({ email: '', nom: '', subject: DEFAULT_INVITE_SUBJECT, body: DEFAULT_INVITE_BODY }, null));
+});
+
+router.post('/commerciaux/ajouter', async (req, res) => {
   const values = {
     email: str(req.body?.email, 254).toLowerCase(),
+    nom: str(req.body?.nom, 100),
     subject: str(req.body?.subject, 200) || DEFAULT_INVITE_SUBJECT,
     body: str(req.body?.body, 10000) || DEFAULT_INVITE_BODY,
   };
   let error = null;
   if (!isEmail(values.email)) error = 'Adresse email invalide.';
   else {
-    const existing = db.getClientByEmail(values.email);
-    if (existing && req.body?.confirm_duplicate !== '1') {
-      error = `Un client existe déjà avec cet email (${existing.login_id}). Cochez la case pour créer quand même un nouveau dossier.`;
-    }
+    const existing = db.getCommercialByEmail(values.email);
+    if (existing) error = `Un commercial existe déjà avec cet email (${existing.login_id}). Ouvrez sa fiche pour lui renvoyer des accès.`;
   }
-  if (error) return res.status(400).render('admin/invite', { title: 'Inviter un client', values, error, smtpConfigured: isConfigured() });
+  if (error) return res.status(400).render('admin/invite', inviteView(values, error));
 
   let loginId;
-  do loginId = newLoginId(); while (db.getClientByLogin(loginId));
+  do loginId = newLoginId(); while (db.getCommercialByLogin(loginId));
   const password = newPassword();
-  const id = db.createClient({ loginId, email: values.email, passwordHash: await bcrypt.hash(password, 10) });
-
+  const id = db.createCommercial({ loginId, email: values.email, nom: values.nom, passwordHash: await bcrypt.hash(password, 10) });
   const mail = await sendMail({ to: values.email, subject: values.subject, text: fillInvite(values.body, { loginId, password }) });
-  db.addEvent(id, mail.sent ? `Accès envoyés par email à ${values.email}` : `Dossier créé (email non envoyé : ${mail.error})`);
-
-  res.render('admin/credentials', { title: 'Accès créés', clientId: id, email: values.email, loginId, password, mail, isNew: true });
+  res.render('admin/credentials', { title: 'Accès créés', commercialId: id, email: values.email, loginId, password, mail, isNew: true });
 });
 
-// --- Fiche client ---
-function loadClient(req, res, next) {
-  const client = db.getClient(Number(req.params.id));
-  if (!client) return res.status(404).render('error', { title: 'Introuvable', message: 'Ce client n’existe pas.' });
-  req.client = client;
+function loadCommercial(req, res, next) {
+  const c = db.getCommercial(Number(req.params.id));
+  if (!c) return res.status(404).render('error', { title: 'Introuvable', message: 'Ce commercial n’existe pas.' });
+  req.commercial = c;
   next();
 }
 
-router.get('/clients/:id', loadClient, (req, res) => {
-  res.render('admin/client', {
-    title: req.client.nom || req.client.login_id,
-    c: req.client,
-    requests: db.listRequestsForClient(req.client.id),
-    events: db.listEvents(req.client.id),
+router.get('/commerciaux/:id', loadCommercial, (req, res) => {
+  const c = req.commercial;
+  res.render('admin/commercial', {
+    title: c.nom || c.email,
+    c,
+    dossiers: db.listDossiers({ commercialId: c.id }),
+    counts: db.countByStatus(c.id),
+  });
+});
+
+router.post('/commerciaux/:id/nom', loadCommercial, (req, res) => {
+  db.updateCommercialNom(req.commercial.id, str(req.body?.nom, 100));
+  req.flash('success', 'Nom enregistré.');
+  res.redirect(`${A}/commerciaux/${req.commercial.id}`);
+});
+
+router.post('/commerciaux/:id/nouveaux-acces', loadCommercial, async (req, res) => {
+  const c = req.commercial;
+  const password = newPassword();
+  db.setPassword(c.id, await bcrypt.hash(password, 10));
+  const mail = await sendMail({ to: c.email, subject: DEFAULT_INVITE_SUBJECT, text: fillInvite(DEFAULT_INVITE_BODY, { loginId: c.login_id, password }) });
+  res.render('admin/credentials', { title: 'Nouveaux accès', commercialId: c.id, email: c.email, loginId: c.login_id, password, mail, isNew: false });
+});
+
+router.post('/commerciaux/:id/acces', loadCommercial, (req, res) => {
+  const active = req.body?.active === '1';
+  db.setCommercialActive(req.commercial.id, active);
+  req.flash('success', active ? 'Accès réactivé.' : 'Accès désactivé : ce commercial ne peut plus se connecter. Ses dossiers sont conservés.');
+  res.redirect(`${A}/commerciaux/${req.commercial.id}`);
+});
+
+router.post('/commerciaux/:id/supprimer', loadCommercial, (req, res) => {
+  const c = req.commercial;
+  if (db.listDossiers({ commercialId: c.id }).length) {
+    req.flash('error', 'Ce commercial a des dossiers : désactivez plutôt son accès (ses dossiers restent consultables).');
+    return res.redirect(`${A}/commerciaux/${c.id}`);
+  }
+  if (req.body?.confirm !== c.login_id) {
+    req.flash('error', 'Pour supprimer, recopiez exactement l’identifiant du commercial.');
+    return res.redirect(`${A}/commerciaux/${c.id}#danger`);
+  }
+  db.deleteCommercial(c.id);
+  req.flash('success', `Le commercial ${c.login_id} a été supprimé.`);
+  res.redirect(`${A}/commerciaux`);
+});
+
+// --- Dossier client ---
+function loadDossier(req, res, next) {
+  const d = db.getDossier(Number(req.params.id));
+  if (!d) return res.status(404).render('error', { title: 'Introuvable', message: 'Ce dossier n’existe pas.' });
+  req.dossier = d;
+  next();
+}
+
+router.get('/dossiers/:id', loadDossier, (req, res) => {
+  res.render('admin/dossier', {
+    title: req.dossier.nom,
+    d: req.dossier,
+    requests: db.listRequestsForDossier(req.dossier.id),
+    events: db.listEvents(req.dossier.id),
     REQUEST_STATUSES,
   });
 });
 
-router.get('/clients/:id/pdf', loadClient, async (req, res) => {
-  const file = await ensurePdf(req.client.pdf_file);
+router.get('/dossiers/:id/pdf', loadDossier, async (req, res) => {
+  const file = await ensurePdf(req.dossier.pdf_file);
   if (!file) return res.status(404).send('Aucun fichier.');
   if (req.query.voir === '1') {
     res.type('application/pdf');
     res.set('Content-Disposition', 'inline');
     return res.sendFile(file);
   }
-  res.download(file, req.client.pdf_name || 'avis.pdf');
+  res.download(file, req.dossier.pdf_name || 'avis.pdf');
 });
 
-router.post('/clients/:id/statut', loadClient, async (req, res) => {
-  const c = req.client;
-  const status = STEP_KEYS.includes(req.body?.status) ? req.body.status : c.status;
+router.post('/dossiers/:id/statut', loadDossier, async (req, res) => {
+  const d = req.dossier;
+  const status = STEP_KEYS.includes(req.body?.status) ? req.body.status : d.status;
   const date = /^\d{4}-\d{2}-\d{2}$/.test(req.body?.installation_date || '') ? req.body.installation_date : null;
-  const changed = status !== c.status || (date || null) !== (c.installation_date || null);
-  if (!changed) { req.flash('info', 'Aucun changement.'); return res.redirect(`${A}/clients/${c.id}`); }
+  const changed = status !== d.status || (date || null) !== (d.installation_date || null);
+  if (!changed) { req.flash('info', 'Aucun changement.'); return res.redirect(`${A}/dossiers/${d.id}`); }
 
-  db.setStatus(c.id, status, date);
-  db.addEvent(c.id, `Statut : ${stepLabel(status)}${date ? ` (installation le ${date.split('-').reverse().join('/')})` : ''}`);
+  db.setStatus(d.id, status, date);
+  const frDate = date && date.split('-').reverse().join('/');
+  db.addEvent(d.id, `Statut : ${stepLabel(status)}${date ? ` (installation le ${frDate})` : ''}`);
 
   let msg = 'Statut mis à jour.';
   if (req.body?.notify === '1') {
     const step = STEPS.find((s) => s.key === status);
-    const text = `Bonjour${c.nom ? ' ' + c.nom : ''},\n\nVotre dossier a avancé : ${step.label}.\n${step.client}` +
-      `${date ? `\nDate d'installation : ${date.split('-').reverse().join('/')}` : ''}` +
-      `\n\nRetrouvez le détail dans votre espace client : ${config.baseUrl}/connexion\n\nCordialement,\n${config.companyName}`;
-    const mail = await sendMail({ to: c.contact_email || c.email, subject: `Avancement de votre dossier – ${config.companyName}`, text });
-    msg += mail.sent ? ' Le client a été prévenu par email.' : ` (Email non envoyé : ${mail.error})`;
+    const text = `Bonjour${d.commercial_nom ? ' ' + d.commercial_nom : ''},\n\nLe dossier de ${d.nom} a avancé : ${step.label}.\n${step.info}` +
+      `${date ? `\nDate d'installation : ${frDate}` : ''}` +
+      `\n\nVoir le dossier : ${config.baseUrl}/espace/dossiers/${d.id}\n\nCordialement,\n${config.companyName}`;
+    const mail = await sendMail({ to: d.commercial_email, subject: `Avancement du dossier ${d.nom} – ${config.companyName}`, text });
+    msg += mail.sent ? ' Le commercial a été prévenu par email.' : ` (Email non envoyé : ${mail.error})`;
   }
   req.flash('success', msg);
-  res.redirect(`${A}/clients/${c.id}`);
+  res.redirect(`${A}/dossiers/${d.id}`);
 });
 
-router.post('/clients/:id/note', loadClient, (req, res) => {
-  db.setNote(req.client.id, str(req.body?.note, 5000));
+router.post('/dossiers/:id/note', loadDossier, (req, res) => {
+  db.setNote(req.dossier.id, str(req.body?.note, 5000));
   req.flash('success', 'Note enregistrée.');
-  res.redirect(`${A}/clients/${req.client.id}#note`);
+  res.redirect(`${A}/dossiers/${req.dossier.id}#note`);
 });
 
-router.post('/clients/:id/nouveaux-acces', loadClient, async (req, res) => {
-  const c = req.client;
-  const password = newPassword();
-  db.setPassword(c.id, await bcrypt.hash(password, 10));
-  const mail = await sendMail({ to: c.email, subject: DEFAULT_INVITE_SUBJECT, text: fillInvite(DEFAULT_INVITE_BODY, { loginId: c.login_id, password }) });
-  db.addEvent(c.id, mail.sent ? 'Nouveau mot de passe envoyé par email' : 'Nouveau mot de passe généré (email non envoyé)');
-  res.render('admin/credentials', { title: 'Nouveaux accès', clientId: c.id, email: c.email, loginId: c.login_id, password, mail, isNew: false });
-});
-
-router.post('/clients/:id/supprimer', loadClient, (req, res) => {
-  if (req.body?.confirm !== req.client.login_id) {
-    req.flash('error', 'Pour supprimer, recopiez exactement l’identifiant du client.');
-    return res.redirect(`${A}/clients/${req.client.id}#danger`);
+router.post('/dossiers/:id/supprimer', loadDossier, (req, res) => {
+  const d = req.dossier;
+  if (str(req.body?.confirm, 20).toUpperCase() !== 'SUPPRIMER') {
+    req.flash('error', 'Pour supprimer, écrivez SUPPRIMER dans la case.');
+    return res.redirect(`${A}/dossiers/${d.id}#danger`);
   }
-  deletePdf(req.client.pdf_file);
-  db.deleteClient(req.client.id);
-  req.flash('success', `Le client ${req.client.login_id} a été supprimé.`);
+  deletePdf(d.pdf_file);
+  db.deleteDossier(d.id);
+  req.flash('success', `Le dossier de ${d.nom} a été supprimé.`);
   res.redirect(`${A}`);
 });
 
@@ -195,14 +241,14 @@ router.post('/demandes/:id', async (req, res) => {
 
   let msg = 'Demande mise à jour.';
   if (reply && reply !== r.admin_reply && req.body?.notify === '1') {
-    const c = db.getClient(r.client_id);
-    const text = `Bonjour${c.nom ? ' ' + c.nom : ''},\n\nNous avons répondu à votre demande « ${r.subject} » :\n\n${reply}` +
-      `\n\nRetrouvez vos échanges dans votre espace client : ${config.baseUrl}/connexion\n\nCordialement,\n${config.companyName}`;
-    const mail = await sendMail({ to: c.contact_email || c.email, subject: `Réponse à votre demande – ${config.companyName}`, text });
-    msg += mail.sent ? ' Le client a été prévenu par email.' : ` (Email non envoyé : ${mail.error})`;
+    const d = db.getDossier(r.dossier_id);
+    const text = `Bonjour${d.commercial_nom ? ' ' + d.commercial_nom : ''},\n\nNous avons répondu à votre demande « ${r.subject} » (dossier ${d.nom}) :\n\n${reply}` +
+      `\n\nVoir le dossier : ${config.baseUrl}/espace/dossiers/${d.id}\n\nCordialement,\n${config.companyName}`;
+    const mail = await sendMail({ to: d.commercial_email, subject: `Réponse à votre demande – ${d.nom}`, text });
+    msg += mail.sent ? ' Le commercial a été prévenu par email.' : ` (Email non envoyé : ${mail.error})`;
   }
   req.flash('success', msg);
-  res.redirect(req.body?.back === 'list' ? `${A}/demandes` : `${A}/clients/${r.client_id}#demandes`);
+  res.redirect(req.body?.back === 'list' ? `${A}/demandes` : `${A}/dossiers/${r.dossier_id}#demandes`);
 });
 
 // --- Paramètres (envoi des emails) ---
@@ -266,7 +312,7 @@ router.post('/parametres/test', async (req, res) => {
   const mail = await sendMail({
     to,
     subject: `Email de test – ${config.companyName}`,
-    text: `Bonjour,\n\nCet email confirme que l'envoi des emails de votre espace client fonctionne.\n\n${config.companyName}`,
+    text: `Bonjour,\n\nCet email confirme que l'envoi des emails de votre site fonctionne.\n\n${config.companyName}`,
   });
   req.flash(mail.sent ? 'success' : 'error', mail.sent ? `Email de test envoyé à ${to}. Vérifiez votre boîte de réception (et les spams).` : `Échec de l’envoi : ${mail.error}.`);
   res.redirect(`${A}/parametres#test`);

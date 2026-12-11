@@ -1,11 +1,10 @@
-// Étapes du dossier, reprises de la partie « Validation du dossier » de la fiche.
+// Étapes d'un dossier client, reprises de la partie « Validation du dossier » de la fiche.
 const STEPS = [
-  { key: 'invite', label: 'Accès envoyé', client: 'Votre espace est prêt : merci de remplir votre fiche et de joindre votre avis d’imposition.' },
-  { key: 'fiche_recue', label: 'Fiche reçue – devis en préparation', client: 'Nous avons bien reçu votre fiche et votre avis d’imposition. Votre devis est en préparation.' },
-  { key: 'devis_signe', label: 'Devis signé', client: 'Votre devis a été signé. Merci pour votre confiance !' },
-  { key: 'photos', label: 'Photos avant travaux réalisées', client: 'Les photos avant travaux ont été réalisées.' },
-  { key: 'date_fixee', label: 'Date d’installation fixée', client: 'La date d’installation de votre pompe à chaleur est fixée.' },
-  { key: 'termine', label: 'Installation terminée', client: 'Votre installation est terminée.' },
+  { key: 'fiche_recue', label: 'Dossier reçu – devis en préparation', info: 'Le dossier et l’avis d’imposition ont bien été reçus. Le devis est en préparation.' },
+  { key: 'devis_signe', label: 'Devis signé', info: 'Le devis a été signé par le client.' },
+  { key: 'photos', label: 'Photos avant travaux réalisées', info: 'Les photos avant travaux ont été réalisées.' },
+  { key: 'date_fixee', label: 'Date d’installation fixée', info: 'La date d’installation de la pompe à chaleur est fixée.' },
+  { key: 'termine', label: 'Installation terminée', info: 'L’installation est terminée.' },
 ];
 const STEP_KEYS = STEPS.map((s) => s.key);
 const stepLabel = (key) => (STEPS.find((s) => s.key === key) || { label: key }).label;

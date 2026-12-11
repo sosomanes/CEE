@@ -1,67 +1,75 @@
 <%- include('../partials/header') %>
 <% const total = Object.values(counts).reduce((a, b) => a + b, 0);
-   const enCours = (counts.fiche_recue || 0) + (counts.devis_signe || 0) + (counts.photos || 0) + (counts.date_fixee || 0);
-   const openReq = (requestCounts.nouvelle || 0) + (requestCounts.en_cours || 0); %>
+   const enCours = total - (counts.termine || 0);
+   const openReq = (requestCounts.nouvelle || 0) + (requestCounts.en_cours || 0);
+   const qs = (extra) => { const p = new URLSearchParams(); if (commercial) p.set('commercial', commercial.id); if (q) p.set('q', q); for (const [k, v] of Object.entries(extra || {})) p.set(k, v); const s = p.toString(); return s ? '?' + s : ''; }; %>
 <div class="page-head row reveal">
   <div>
     <span class="eyebrow">Tableau de bord</span>
-    <h1>Clients</h1>
+    <h1><%= commercial ? 'Dossiers de ' + (commercial.nom || commercial.email) : 'Tous les dossiers' %></h1>
   </div>
 </div>
 
 <div class="stats">
-  <a class="stat reveal" style="--d: 1" href="<%= adminPath %>"><span class="stat-icon"><%- icon('users') %></span><div class="stat-value" data-count="<%= total %>"><%= total %></div><div class="stat-label">Clients au total</div></a>
-  <a class="stat amber reveal" style="--d: 2" href="<%= adminPath %>?statut=invite"><span class="stat-icon"><%- icon('clock') %></span><div class="stat-value" data-count="<%= counts.invite || 0 %>"><%= counts.invite || 0 %></div><div class="stat-label">En attente de fiche</div></a>
-  <a class="stat blue reveal" style="--d: 3" href="<%= adminPath %>?statut=fiche_recue"><span class="stat-icon"><%- icon('chart') %></span><div class="stat-value" data-count="<%= enCours %>"><%= enCours %></div><div class="stat-label">Dossiers en cours</div></a>
+  <a class="stat reveal" style="--d: 1" href="<%= adminPath %><%= qs() %>"><span class="stat-icon"><%- icon('folder') %></span><div class="stat-value" data-count="<%= total %>"><%= total %></div><div class="stat-label">Dossiers au total</div></a>
+  <a class="stat amber reveal" style="--d: 2" href="<%= adminPath %><%= qs({ statut: 'fiche_recue' }) %>"><span class="stat-icon"><%- icon('clock') %></span><div class="stat-value" data-count="<%= counts.fiche_recue || 0 %>"><%= counts.fiche_recue || 0 %></div><div class="stat-label">Devis à préparer</div></a>
+  <a class="stat blue reveal" style="--d: 3" href="<%= adminPath %><%= qs() %>"><span class="stat-icon"><%- icon('chart') %></span><div class="stat-value" data-count="<%= enCours %>"><%= enCours %></div><div class="stat-label">Dossiers en cours</div></a>
   <a class="stat <%= openReq ? 'alert-stat' : '' %> reveal" style="--d: 4" href="<%= adminPath %>/demandes?statut=nouvelle"><span class="stat-icon"><%- icon('inbox') %></span><div class="stat-value" data-count="<%= openReq %>"><%= openReq %></div><div class="stat-label">Demandes à traiter</div></a>
 </div>
 
 <nav class="tabs reveal" style="--d: 5">
-  <a class="<%= !status ? 'active' : '' %>" href="<%= adminPath %><%= q ? '?q=' + encodeURIComponent(q) : '' %>">Tous <span class="count"><%= total %></span></a>
+  <a class="<%= !status ? 'active' : '' %>" href="<%= adminPath %><%= qs() %>">Tous <span class="count"><%= total %></span></a>
   <% STEPS.forEach((s) => { %>
-    <a class="<%= status === s.key ? 'active' : '' %>" href="<%= adminPath %>?statut=<%= s.key %><%= q ? '&q=' + encodeURIComponent(q) : '' %>"><%= s.label %> <span class="count"><%= counts[s.key] || 0 %></span></a>
+    <a class="<%= status === s.key ? 'active' : '' %>" href="<%= adminPath %><%= qs({ statut: s.key }) %>"><%= s.label %> <span class="count"><%= counts[s.key] || 0 %></span></a>
   <% }) %>
 </nav>
 
 <form class="search reveal" style="--d: 6" method="get" action="<%= adminPath %>">
   <% if (status) { %><input type="hidden" name="statut" value="<%= status %>"><% } %>
-  <span class="input-icon"><%- icon('search') %><input type="search" name="q" aria-label="Rechercher un client" value="<%= q %>" placeholder="Rechercher : nom, email, identifiant, téléphone, adresse…"></span>
+  <span class="input-icon"><%- icon('search') %><input type="search" name="q" aria-label="Rechercher un dossier" value="<%= q %>" placeholder="Rechercher : client, téléphone, adresse, commercial…"></span>
+  <select name="commercial" aria-label="Filtrer par commercial" data-autosubmit>
+    <option value="">Tous les commerciaux</option>
+    <% commerciaux.forEach((c) => { %><option value="<%= c.id %>" <%= commercial && commercial.id === c.id ? 'selected' : '' %>><%= c.nom || c.email %> (<%= c.nb_dossiers %>)</option><% }) %>
+  </select>
   <button class="btn btn-ghost">Rechercher</button>
 </form>
 
-<% if (!clients.length) { %>
+<% if (!dossiers.length) { %>
   <div class="card empty-state reveal" style="--d: 7">
-    <%- icon('users') %>
-    <% if (total === 0) { %>
-      <h2>Aucun client pour le moment</h2>
-      <p>Invitez votre premier client : il recevra ses accès par email pour remplir sa fiche.</p>
-      <a class="btn" href="<%= adminPath %>/inviter"><%- icon('plus') %>Inviter un client</a>
+    <%- icon('folder') %>
+    <% if (!commerciaux.length) { %>
+      <h2>Aucun commercial pour le moment</h2>
+      <p>Ajoutez vos commerciaux : ils reçoivent leurs accès par email et peuvent ensuite créer leurs dossiers clients.</p>
+      <a class="btn" href="<%= adminPath %>/commerciaux/ajouter"><%- icon('plus') %>Ajouter un commercial</a>
+    <% } else if (total === 0) { %>
+      <h2>Aucun dossier pour le moment</h2>
+      <p>Les dossiers créés par vos commerciaux apparaîtront ici.</p>
     <% } else { %>
       <h2>Aucun résultat</h2>
-      <p>Aucun client ne correspond à votre recherche.</p>
+      <p>Aucun dossier ne correspond à votre recherche.</p>
     <% } %>
   </div>
 <% } else { %>
   <div class="table-wrap card flush reveal" style="--d: 7">
     <table class="table">
-      <thead><tr><th>Client</th><th>Identifiant</th><th>Statut</th><th>Installation</th><th>Demandes</th><th>Créé le</th></tr></thead>
+      <thead><tr><th>Client</th><th>Commercial</th><th>Statut</th><th>Installation</th><th>Demandes</th><th>Créé le</th></tr></thead>
       <tbody>
-        <% clients.forEach((c, i) => { %>
-          <tr class="clickable" style="--i: <%= i %>" data-href="<%= adminPath %>/clients/<%= c.id %>">
+        <% dossiers.forEach((d, i) => { %>
+          <tr class="clickable" style="--i: <%= i %>" data-href="<%= adminPath %>/dossiers/<%= d.id %>">
             <td>
               <div class="client-cell">
-                <span class="avatar <%= c.nom ? '' : 'empty' %>"><%= c.nom ? initials(c.nom) : '?' %></span>
+                <span class="avatar"><%= initials(d.nom) %></span>
                 <div>
-                  <a href="<%= adminPath %>/clients/<%= c.id %>"><strong><%= c.nom || 'Fiche non remplie' %></strong></a>
-                  <div class="muted small"><%= c.email %><%= c.telephone ? ' · ' + c.telephone : '' %></div>
+                  <a href="<%= adminPath %>/dossiers/<%= d.id %>"><strong><%= d.nom %></strong></a>
+                  <div class="muted small"><%= d.telephone %><%= d.adresse ? ' · ' + d.adresse : '' %></div>
                 </div>
               </div>
             </td>
-            <td data-label="Identifiant"><code><%= c.login_id %></code></td>
-            <td data-label="Statut"><span class="badge badge-<%= c.status %>"><%= stepLabel(c.status) %></span><% if (c.status === 'invite' && c.last_login_at) { %><div class="muted small" style="margin-top:.25rem">Connecté, fiche non envoyée</div><% } %></td>
-            <td data-label="Installation"><%= fmtDate(c.installation_date) || '—' %></td>
-            <td data-label="Demandes"><% if (c.open_requests) { %><span class="badge badge-alert"><%= c.open_requests %> ouverte<%= c.open_requests > 1 ? 's' : '' %></span><% } else { %><span class="muted">—</span><% } %></td>
-            <td data-label="Créé le" class="small muted"><%= fmtDate(c.created_at) %></td>
+            <td data-label="Commercial"><%= d.commercial_nom || d.commercial_email %></td>
+            <td data-label="Statut"><span class="badge badge-<%= d.status %>"><%= stepLabel(d.status) %></span></td>
+            <td data-label="Installation"><%= fmtDate(d.installation_date) || '—' %></td>
+            <td data-label="Demandes"><% if (d.open_requests) { %><span class="badge badge-alert"><%= d.open_requests %> ouverte<%= d.open_requests > 1 ? 's' : '' %></span><% } else { %><span class="muted">—</span><% } %></td>
+            <td data-label="Créé le" class="small muted"><%= fmtDate(d.created_at) %></td>
           </tr>
         <% }) %>
       </tbody>

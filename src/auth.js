@@ -35,9 +35,9 @@ function requireAdmin(req, res, next) {
   if (req.session && req.session.admin) return next();
   res.redirect(config.adminPath + '/connexion');
 }
-function requireClient(req, res, next) {
-  if (req.session && req.session.clientId) return next();
+function requireCommercial(req, res, next) {
+  if (req.session && req.session.commercialId) return next();
   res.redirect('/connexion');
 }
 
-module.exports = { tooManyAttempts, recordFailure, clearFailures, requireAdmin, requireClient };
+module.exports = { tooManyAttempts, recordFailure, clearFailures, requireAdmin, requireCommercial };

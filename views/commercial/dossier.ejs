@@ -1,0 +1,85 @@
+<%- include('../partials/header') %>
+<% const step = STEPS.find((s) => s.key === d.status) || STEPS[0]; %>
+<a class="back-link" href="/espace"><%- icon('back') %>Mes dossiers</a>
+<div class="page-head row reveal">
+  <div class="client-head">
+    <span class="avatar lg"><%= initials(d.nom) %></span>
+    <div>
+      <h1><%= d.nom %></h1>
+      <div class="meta">
+        <span><%- icon('calendar') %>Créé le <%= fmtDate(d.created_at) %></span>
+        <% if (d.telephone) { %><span><a href="tel:<%= d.telephone %>"><%= d.telephone %></a></span><% } %>
+      </div>
+    </div>
+  </div>
+  <span class="badge badge-<%= d.status %> big"><%= stepLabel(d.status) %></span>
+</div>
+
+<section class="card reveal" style="--d: 1">
+  <h2 class="section-title">Avancement du dossier</h2>
+  <%- include('../partials/steps', { status: d.status }) %>
+  <div class="status-box">
+    <strong><%= step.label %></strong>
+    <p><%= step.info %></p>
+    <% if (d.installation_date) { %>
+      <p class="install-date"><%- icon('calendar') %><span>Installation prévue le <strong><%= fmtDate(d.installation_date) %></strong></span></p>
+    <% } %>
+  </div>
+</section>
+
+<section class="card reveal" style="--d: 2" id="demandes">
+  <h2 class="section-title">Demandes sur ce dossier</h2>
+  <form method="post" action="/espace/dossiers/<%= d.id %>/demandes" class="form">
+    <label class="field">
+      <span class="label">Objet</span>
+      <input name="subject" maxlength="150" placeholder="Ex. : le client souhaite décaler le rendez-vous" required>
+    </label>
+    <label class="field">
+      <span class="label">Message</span>
+      <textarea name="message" rows="4" maxlength="5000" placeholder="Écrivez votre message…" required></textarea>
+    </label>
+    <div class="actions"><button class="btn"><%- icon('chat') %>Envoyer la demande</button></div>
+  </form>
+
+  <% if (requests.length) { %>
+    <ul class="requests">
+      <% requests.forEach((r) => { %>
+        <li class="request">
+          <div class="request-head">
+            <strong><%= r.subject %></strong>
+            <span class="badge badge-req-<%= r.status %>"><%= requestLabel(r.status) %></span>
+          </div>
+          <p class="muted small">Envoyée le <%= fmtDate(r.created_at, true) %></p>
+          <p class="pre"><%= r.message %></p>
+          <% if (r.admin_reply) { %>
+            <div class="reply"><span class="reply-label"><%- icon('chat') %>Réponse</span><p class="pre"><%= r.admin_reply %></p></div>
+          <% } %>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+
+<section class="card reveal" style="--d: 3">
+  <div class="section-row">
+    <h2 class="section-title">Fiche du client</h2>
+    <% if (canEdit) { %><a class="btn btn-ghost btn-small" href="/espace/dossiers/<%= d.id %>/modifier">Modifier</a><% } %>
+  </div>
+  <dl class="summary">
+    <dt>Nom et prénom</dt><dd><%= d.nom %></dd>
+    <dt>Adresse</dt><dd><%= d.adresse %></dd>
+    <dt>Téléphone</dt><dd><%= d.telephone %></dd>
+    <dt>E-mail</dt><dd><%= d.contact_email || '—' %></dd>
+    <dt>Surface chauffée</dt><dd><%= d.surface %> m²</dd>
+    <dt>Compteur</dt><dd><%= choiceLabel('compteur', d.compteur) %></dd>
+    <dt>Chauffage</dt><dd><%= choiceLabel('type_chauffage', d.type_chauffage) %></dd>
+    <% if (d.nb_radiateurs) { %>
+      <dt>Radiateurs</dt><dd><%= d.nb_radiateurs %> – <%= choiceLabel('type_radiateurs', d.type_radiateurs) %></dd>
+    <% } %>
+    <dt>Isolation</dt><dd><%= choiceLabel('isolation', d.isolation) %></dd>
+    <dt>Chaudière</dt><dd><%= choiceLabel('chaudiere', d.chaudiere) %> – <%= d.marque_chaudiere %></dd>
+    <dt>Avis d’imposition</dt><dd><a href="/espace/dossiers/<%= d.id %>/pdf"><%= d.pdf_name %></a></dd>
+  </dl>
+  <% if (!canEdit) { %><p class="muted small">Le devis est signé : pour corriger une information, envoyez une demande ci-dessus.</p><% } %>
+</section>
+<%- include('../partials/footer') %>

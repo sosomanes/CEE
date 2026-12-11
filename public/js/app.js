@@ -133,6 +133,11 @@
     });
   });
 
+  // Filtre par commercial : appliqué dès le choix.
+  document.querySelectorAll('select[data-autosubmit]').forEach((sel) => {
+    sel.addEventListener('change', () => sel.form.submit());
+  });
+
   // Confirmation avant certaines actions.
   document.querySelectorAll('form[data-confirm]').forEach((form) => {
     form.addEventListener('submit', (e) => { if (!confirm(form.dataset.confirm)) e.preventDefault(); });

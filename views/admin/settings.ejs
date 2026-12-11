@@ -2,7 +2,7 @@
 <div class="page-head reveal">
   <span class="eyebrow">Configuration</span>
   <h1>Paramètres</h1>
-  <p class="muted">Réglez l’envoi des emails (invitations, avancement des dossiers, réponses aux demandes).</p>
+  <p class="muted">Réglez l’envoi des emails (accès des commerciaux, avancement des dossiers, réponses aux demandes).</p>
 </div>
 
 <div class="layout-2">
@@ -15,7 +15,7 @@
       <% } else if (s.passUnreadable) { %>
         <div class="alert alert-warning">Le mot de passe enregistré ne peut plus être lu (la clé du site a changé). Saisissez-le à nouveau.</div>
       <% } else { %>
-        <div class="alert alert-warning">Aucun envoi configuré : les accès des clients s’affichent seulement à l’écran.</div>
+        <div class="alert alert-warning">Aucun envoi configuré : les accès des commerciaux s’affichent seulement à l’écran.</div>
       <% } %>
 
       <div class="field">
@@ -68,7 +68,7 @@
 
       <h3>Alertes</h3>
       <label class="field <%= errors.admin_notify_email ? 'has-error' : '' %>">
-        <span class="label">Recevoir une alerte à chaque fiche ou demande envoyée par un client</span>
+        <span class="label">Recevoir une alerte à chaque nouveau dossier ou demande d’un commercial</span>
         <input type="email" name="admin_notify_email" value="<%= values.admin_notify_email %>" placeholder="votre.adresse@exemple.fr (laisser vide pour désactiver)">
         <% if (errors.admin_notify_email) { %><span class="error"><%= errors.admin_notify_email %></span><% } %>
       </label>
@@ -86,7 +86,7 @@
     </form>
     <section class="card reveal" style="--d: 3">
       <h2 class="section-title">Apparence</h2>
-      <p class="small muted" style="margin:0 0 .75rem">Thème clair ou sombre : utilisez le bouton <span class="inline-icon"><%- icon('moon') %></span> en haut de la page. Chaque personne (vous et vos clients) peut choisir le sien.</p>
+      <p class="small muted" style="margin:0 0 .75rem">Thème clair ou sombre : utilisez le bouton <span class="inline-icon"><%- icon('moon') %></span> en haut de la page. Chaque personne (vous et vos commerciaux) peut choisir le sien.</p>
       <%- include('../partials/theme-toggle') %>
     </section>
   </aside>

@@ -64,18 +64,18 @@ async function sendMail({ to, subject, text }) {
   }
 }
 
-const DEFAULT_INVITE_SUBJECT = `Vos accès à votre espace client – ${config.companyName}`;
+const DEFAULT_INVITE_SUBJECT = `Vos accès à l'espace commercial – ${config.companyName}`;
 const DEFAULT_INVITE_BODY = `Bonjour,
 
-Dans le cadre de votre projet d'installation de pompe à chaleur air/eau, nous vous avons créé un espace client.
+Votre espace commercial ${config.companyName} est prêt.
 
-Merci de vous y connecter pour remplir votre fiche et nous transmettre votre avis d'imposition (au format PDF).
+Vous pouvez y créer autant de dossiers clients que nécessaire (fiche PAC air/eau + avis d'imposition en PDF) et suivre l'avancement de chacun d'eux.
 
 Lien : {lien}
 Identifiant : {identifiant}
 Mot de passe : {mot_de_passe}
 
-Vous pourrez ensuite suivre l'avancement de votre dossier et nous envoyer vos demandes depuis cet espace.
+Pensez à changer votre mot de passe après votre première connexion.
 
 Cordialement,
 ${config.companyName}`;

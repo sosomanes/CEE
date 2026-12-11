@@ -1,15 +1,14 @@
 <%- include('../partials/header') %>
-<a class="back-link" href="<%= adminPath %>"><%- icon('back') %>Tous les clients</a>
+<% const c = d; %>
+<a class="back-link" href="<%= adminPath %>"><%- icon('back') %>Tous les dossiers</a>
 <div class="page-head row reveal">
   <div class="client-head">
-    <span class="avatar lg <%= c.nom ? '' : 'empty' %>"><%= c.nom ? initials(c.nom) : '?' %></span>
+    <span class="avatar lg"><%= initials(c.nom) %></span>
     <div>
-      <h1><%= c.nom || 'Fiche non remplie' %></h1>
+      <h1><%= c.nom %></h1>
       <div class="meta">
-        <span><code><%= c.login_id %></code></span>
-        <span><%- icon('mail') %><%= c.email %></span>
-        <span><%- icon('calendar') %>Créé le <%= fmtDate(c.created_at) %></span>
-        <span><%- icon('clock') %><%= c.last_login_at ? 'Dernière connexion le ' + fmtDate(c.last_login_at, true) : 'Jamais connecté' %></span>
+        <span><%- icon('user') %>Commercial : <a href="<%= adminPath %>/commerciaux/<%= c.commercial_id %>"><%= c.commercial_nom || c.commercial_email %></a></span>
+        <span><%- icon('calendar') %>Créé le <%= fmtDate(c.created_at, true) %></span>
       </div>
     </div>
   </div>
@@ -21,7 +20,7 @@
     <section class="card reveal" style="--d: 1">
       <h2 class="section-title">Avancement</h2>
       <%- include('../partials/steps', { status: c.status }) %>
-      <form method="post" action="<%= adminPath %>/clients/<%= c.id %>/statut" class="form inline-form">
+      <form method="post" action="<%= adminPath %>/dossiers/<%= c.id %>/statut" class="form inline-form">
         <label class="field">
           <span class="label">Statut</span>
           <select name="status">
@@ -32,13 +31,13 @@
           <span class="label">Date d’installation</span>
           <input type="date" name="installation_date" value="<%= c.installation_date || '' %>">
         </label>
-        <label class="checkbox"><input type="checkbox" name="notify" value="1"> Prévenir le client par email</label>
+        <label class="checkbox"><input type="checkbox" name="notify" value="1"> Prévenir le commercial par email</label>
         <button class="btn"><%- icon('check') %>Mettre à jour</button>
       </form>
     </section>
 
     <section class="card reveal" style="--d: 2" id="demandes">
-      <h2 class="section-title">Demandes du client (<%= requests.length %>)</h2>
+      <h2 class="section-title">Demandes du commercial (<%= requests.length %>)</h2>
       <% if (!requests.length) { %><p class="muted">Aucune demande.</p><% } %>
       <% requests.forEach((r) => { %>
         <div class="request">
@@ -49,7 +48,7 @@
           <p class="muted small">Le <%= fmtDate(r.created_at, true) %></p>
           <p class="pre"><%= r.message %></p>
           <form method="post" action="<%= adminPath %>/demandes/<%= r.id %>" class="form">
-            <label class="field"><span class="label">Réponse au client (visible dans son espace)</span><textarea name="reply" rows="3"><%= r.admin_reply %></textarea></label>
+            <label class="field"><span class="label">Réponse (visible par le commercial)</span><textarea name="reply" rows="3"><%= r.admin_reply %></textarea></label>
             <div class="inline-form">
               <select name="status" aria-label="Statut de la demande"><% REQUEST_STATUSES.forEach((s) => { %><option value="<%= s.key %>" <%= r.status === s.key ? 'selected' : '' %>><%= s.label %></option><% }) %></select>
               <label class="checkbox"><input type="checkbox" name="notify" value="1"> Prévenir par email</label>
@@ -62,16 +61,13 @@
 
     <section class="card reveal" style="--d: 3">
       <h2 class="section-title">Fiche du client</h2>
-      <% if (!c.form_submitted_at) { %>
-        <p class="muted">Le client n’a pas encore rempli sa fiche.</p>
-      <% } else { %>
-        <p class="muted small">Envoyée le <%= fmtDate(c.form_submitted_at, true) %></p>
+        <p class="muted small">Dernière mise à jour le <%= fmtDate(c.updated_at, true) %></p>
         <h3>Informations client</h3>
         <dl class="summary">
           <dt>Nom et prénom</dt><dd><%= c.nom %></dd>
           <dt>Adresse</dt><dd><%= c.adresse %></dd>
           <dt>Téléphone</dt><dd><a href="tel:<%= c.telephone %>"><%= c.telephone %></a></dd>
-          <dt>E-mail</dt><dd><a href="mailto:<%= c.contact_email %>"><%= c.contact_email %></a></dd>
+          <dt>E-mail</dt><dd><% if (c.contact_email) { %><a href="mailto:<%= c.contact_email %>"><%= c.contact_email %></a><% } else { %>—<% } %></dd>
         </dl>
         <h3>Relevé technique</h3>
         <dl class="summary">
@@ -91,28 +87,19 @@
           <div class="pdf-row">
             <span class="pdf-ic"><%- icon('file') %></span>
             <div class="pdf-meta"><strong><%= c.pdf_name %></strong><span class="muted small">Reçu le <%= fmtDate(c.pdf_uploaded_at, true) %></span></div>
-            <a class="btn btn-small" href="<%= adminPath %>/clients/<%= c.id %>/pdf?voir=1" target="_blank" rel="noopener"><%- icon('eye') %>Ouvrir</a>
-            <a class="btn btn-ghost btn-small" href="<%= adminPath %>/clients/<%= c.id %>/pdf"><%- icon('download') %>Télécharger</a>
+            <a class="btn btn-small" href="<%= adminPath %>/dossiers/<%= c.id %>/pdf?voir=1" target="_blank" rel="noopener"><%- icon('eye') %>Ouvrir</a>
+            <a class="btn btn-ghost btn-small" href="<%= adminPath %>/dossiers/<%= c.id %>/pdf"><%- icon('download') %>Télécharger</a>
           </div>
         <% } %>
-      <% } %>
     </section>
   </div>
 
   <aside>
     <section class="card reveal" style="--d: 4" id="note">
       <h2 class="section-title">Note interne</h2>
-      <form method="post" action="<%= adminPath %>/clients/<%= c.id %>/note" class="form">
+      <form method="post" action="<%= adminPath %>/dossiers/<%= c.id %>/note" class="form">
         <textarea name="note" rows="5" aria-label="Note interne" placeholder="Visible uniquement par vous"><%= c.admin_note %></textarea>
         <button class="btn btn-small">Enregistrer</button>
-      </form>
-    </section>
-
-    <section class="card reveal" style="--d: 5">
-      <h2 class="section-title">Accès du client</h2>
-      <p class="small">Identifiant : <code><%= c.login_id %></code></p>
-      <form method="post" action="<%= adminPath %>/clients/<%= c.id %>/nouveaux-acces" data-confirm="Générer un nouveau mot de passe et l’envoyer à <%= c.email %> ? L’ancien ne fonctionnera plus.">
-        <button class="btn btn-ghost btn-small"><%- icon('key') %>Générer de nouveaux accès</button>
       </form>
     </section>
 
@@ -124,9 +111,9 @@
     </section>
 
     <section class="card danger reveal" style="--d: 7" id="danger">
-      <h2 class="section-title">Supprimer le client</h2>
-      <form method="post" action="<%= adminPath %>/clients/<%= c.id %>/supprimer" class="form">
-        <label class="field"><span class="label small">Recopiez <code><%= c.login_id %></code> pour confirmer</span><input name="confirm" autocomplete="off"></label>
+      <h2 class="section-title">Supprimer le dossier</h2>
+      <form method="post" action="<%= adminPath %>/dossiers/<%= c.id %>/supprimer" class="form">
+        <label class="field"><span class="label small">Écrivez <code>SUPPRIMER</code> pour confirmer</span><input name="confirm" autocomplete="off"></label>
         <button class="btn btn-danger btn-small">Supprimer définitivement</button>
       </form>
     </section>

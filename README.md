@@ -1,20 +1,21 @@
-# CEE – Espace client Groupe Expert Écologie
+# CEE – Espace commerciaux Groupe Expert Écologie
 
 Site pour l'opération PAC air/eau :
 
-- **Admin** (adresse secrète, par défaut `/espace-gestion-rgwukg43y3`, modifiable avec la variable `ADMIN_PATH`) : vous invitez un client en écrivant l'email qu'il va recevoir. Un **identifiant** (`GEE-XXXXXX`) et un **mot de passe** sont générés automatiquement et envoyés dans cet email. Vous suivez ensuite chaque client : fiche, avis d'imposition (PDF), statut du dossier, date d'installation, demandes, note interne et historique.
-- **Client** (`/connexion`) : il se connecte avec ses accès, remplit la fiche (relevé technique et informations) et joint **un seul fichier, uniquement en PDF** (son avis d'imposition). Il suit ensuite l'avancement de son dossier et peut envoyer des demandes.
+- **Admin** (adresse secrète, par défaut `/espace-gestion-rgwukg43y3`, modifiable avec la variable `ADMIN_PATH`) : vous ajoutez un commercial avec son email. Un **identifiant** (`GEE-XXXXXX`) et un **mot de passe** sont générés automatiquement et lui sont envoyés. Vous voyez tous les dossiers (filtrables par commercial et par étape), vous faites avancer chaque dossier, répondez aux demandes, gardez une note interne et l'historique.
+- **Commercial** (`/connexion`) : il se connecte avec ses accès et crée **autant de dossiers clients qu'il veut**. Pour chaque dossier, il remplit la fiche (informations client et relevé technique) et joint **un seul fichier, uniquement en PDF** (l'avis d'imposition du client). Il suit ensuite l'avancement de chacun de ses dossiers et peut envoyer une demande sur un dossier. Il ne voit que ses propres dossiers.
 
-## Étapes du dossier
+## Étapes d'un dossier
 
-1. Accès envoyé
-2. Fiche reçue – devis en préparation (passe automatiquement à cette étape quand le client envoie sa fiche)
-3. Devis signé
-4. Photos avant travaux réalisées
-5. Date d'installation fixée
-6. Installation terminée
+1. Dossier reçu – devis en préparation (dès que le commercial l'envoie)
+2. Devis signé
+3. Photos avant travaux réalisées
+4. Date d'installation fixée
+5. Installation terminée
 
-Le client peut modifier sa fiche jusqu'à la signature du devis. Ensuite, il passe par une demande.
+Le commercial peut modifier un dossier jusqu'à la signature du devis. Ensuite, il passe par une demande.
+
+Un commercial qui quitte l'équipe peut être **désactivé** : il ne peut plus se connecter et ses dossiers restent consultables.
 
 ## Lancer le site en local
 
@@ -26,7 +27,7 @@ cp .env.example .env   # puis modifier les valeurs
 npm start
 ```
 
-- Espace client : http://localhost:3000/connexion
+- Espace commerciaux : http://localhost:3000/connexion
 - Admin : http://localhost:3000/espace-gestion-rgwukg43y3 (identifiants `ADMIN_USER` / `ADMIN_PASSWORD` du fichier `.env`)
 
 Sans configuration SMTP, les emails ne partent pas. Ils sont enregistrés dans `data/outbox/` et les accès s'affichent à l'écran dans l'admin.
@@ -38,7 +39,7 @@ Renseignez `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` et `MAIL_FROM` dan
 ## Données
 
 Tout est stocké dans le dossier `DATA_DIR` (par défaut `data/`) :
-- `cee.sqlite` : la base de données (clients, fiches, demandes, historique) ;
+- `cee.sqlite` : la base de données (commerciaux, dossiers, demandes, historique) ;
 - `uploads/` : les PDF ;
 - `outbox/` : les emails non envoyés.
 
@@ -58,7 +59,7 @@ Le fichier `netlify.toml` est prêt. Le site tourne dans une fonction Netlify ; 
 3. Dans **Environment variables**, ajoutez `ADMIN_PASSWORD` (le mot de passe de l'admin).
 4. **Deploy**. L'adresse est du type `https://xxxx.netlify.app`.
 
-Limites de ce mode : PDF de 4 Mo maximum, et deux enregistrements exactement simultanés peuvent s'écraser. Pour de vrais clients, préférez un hébergement Node.js classique (ci-dessous).
+Limites de ce mode : PDF de 4 Mo maximum, et deux enregistrements exactement simultanés peuvent s'écraser. Pour un usage réel, préférez un hébergement Node.js classique (ci-dessous).
 
 ### Sur Render
 
@@ -68,15 +69,15 @@ Le fichier `render.yaml` est prêt :
 3. Render demande `ADMIN_PASSWORD` : choisissez le mot de passe de l'admin.
 4. Validez. Le site est en ligne à l'adresse `https://cee-xxxx.onrender.com`.
 
-L'offre gratuite efface les données à chaque redémarrage (tests uniquement). Pour de vrais clients : passez le service sur une offre payante, ajoutez un **Disk** monté sur `/var/data` et définissez `DATA_DIR=/var/data`.
+L'offre gratuite efface les données à chaque redémarrage (tests uniquement). Pour un usage réel : passez le service sur une offre payante, ajoutez un **Disk** monté sur `/var/data` et définissez `DATA_DIR=/var/data`.
 
 ## Sécurité
 
-- Les mots de passe des clients sont chiffrés (bcrypt). Ils ne s'affichent qu'une fois, au moment de leur création.
-- Quand un mot de passe change (nouveaux accès ou changement par le client), toutes les autres sessions de ce client sont déconnectées.
+- Les mots de passe des commerciaux sont chiffrés (bcrypt). Ils ne s'affichent qu'une fois, au moment de leur création.
+- Quand un mot de passe change (nouveaux accès ou changement par le commercial), toutes les autres sessions de ce commercial sont déconnectées.
 - Les tentatives de connexion sont limitées : 10 essais par 15 minutes, par adresse IP et par identifiant. Réglez `TRUST_PROXY` selon l'hébergement, sinon l'adresse IP peut être falsifiée.
 - En-têtes de sécurité : politique de contenu (CSP) qui n'autorise que les scripts du site, HSTS en production, protection contre l'intégration dans d'autres sites.
 - Les formulaires venant d'un autre site sont refusés.
-- Les PDF sont vérifiés (extension et contenu réel), limités à 10 Mo, et ne sont accessibles qu'au client concerné et à l'admin.
+- Les PDF sont vérifiés (extension et contenu réel), limités à 10 Mo, et ne sont accessibles qu'au commercial qui a créé le dossier et à l'admin.
 - L'admin n'est pas à `/admin` (qui affiche « Page introuvable ») mais à une adresse secrète réglable avec `ADMIN_PATH`. C'est une protection en plus : le mot de passe reste indispensable.
 - Les pages ne sont pas indexées par les moteurs de recherche (`robots.txt` et balise `noindex`).

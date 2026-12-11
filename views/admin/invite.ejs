@@ -1,26 +1,26 @@
 <%- include('../partials/header') %>
-<a class="back-link" href="<%= adminPath %>"><%- icon('back') %>Tous les clients</a>
+<a class="back-link" href="<%= adminPath %>/commerciaux"><%- icon('back') %>Tous les commerciaux</a>
 <div class="page-head reveal">
-  <span class="eyebrow">Nouveau dossier</span>
-  <h1>Inviter un client</h1>
-  <p class="muted">Un identifiant et un mot de passe sont générés automatiquement et envoyés au client dans l’email ci-dessous.</p>
+  <span class="eyebrow">Équipe</span>
+  <h1>Ajouter un commercial</h1>
+  <p class="muted">Un identifiant et un mot de passe sont générés automatiquement et envoyés au commercial dans l’email ci-dessous. Il pourra ensuite créer autant de dossiers clients qu’il veut.</p>
 </div>
 <% if (!smtpConfigured) { %>
   <div class="alert alert-warning">L’envoi d’emails n’est pas encore configuré : les accès s’afficheront à l’écran pour que vous puissiez les transmettre vous-même. <a href="<%= adminPath %>/parametres">Configurer l’envoi</a></div>
 <% } %>
 <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
-<form method="post" action="<%= adminPath %>/inviter" class="form card reveal" style="--d: 1">
+<form method="post" action="<%= adminPath %>/commerciaux/ajouter" class="form card reveal" style="--d: 1">
   <h2 class="section-title">Email d’invitation</h2>
-  <label class="field"><span class="label">Email du client</span><span class="input-icon"><%- icon('mail') %><input type="email" name="email" value="<%= values.email %>" placeholder="client@exemple.fr" required autofocus></span></label>
-  <% if (error && error.includes('existe déjà')) { %>
-    <label class="checkbox"><input type="checkbox" name="confirm_duplicate" value="1"> Créer quand même un nouveau dossier pour cet email</label>
-  <% } %>
+  <div class="grid-2">
+    <label class="field"><span class="label">Email du commercial</span><span class="input-icon"><%- icon('mail') %><input type="email" name="email" value="<%= values.email %>" placeholder="prenom.nom@exemple.fr" required autofocus></span></label>
+    <label class="field"><span class="label">Nom <span class="muted small">(facultatif)</span></span><span class="input-icon"><%- icon('user') %><input name="nom" value="<%= values.nom %>" maxlength="100" placeholder="Prénom Nom"></span></label>
+  </div>
   <label class="field"><span class="label">Objet</span><input name="subject" value="<%= values.subject %>" required></label>
   <label class="field">
     <span class="label">Message</span>
     <textarea name="body" rows="15" required><%= values.body %></textarea>
     <span class="hint">Variables remplacées automatiquement : <code>{lien}</code> <code>{identifiant}</code> <code>{mot_de_passe}</code>. Si vous les retirez, les accès sont ajoutés à la fin du message.</span>
   </label>
-  <div class="actions"><a class="btn btn-ghost" href="<%= adminPath %>">Annuler</a><button class="btn"><%- icon('mail') %>Créer les accès et envoyer</button></div>
+  <div class="actions"><a class="btn btn-ghost" href="<%= adminPath %>/commerciaux">Annuler</a><button class="btn"><%- icon('mail') %>Créer les accès et envoyer</button></div>
 </form>
 <%- include('../partials/footer') %>

@@ -1,0 +1,79 @@
+<%- include('../partials/header') %>
+<% const total = Object.values(counts).reduce((a, b) => a + b, 0); %>
+<a class="back-link" href="<%= adminPath %>/commerciaux"><%- icon('back') %>Tous les commerciaux</a>
+<div class="page-head row reveal">
+  <div class="client-head">
+    <span class="avatar lg <%= c.nom ? '' : 'empty' %>"><%= c.nom ? initials(c.nom) : '?' %></span>
+    <div>
+      <h1><%= c.nom || c.email %></h1>
+      <div class="meta">
+        <span><code><%= c.login_id %></code></span>
+        <span><%- icon('mail') %><%= c.email %></span>
+        <span><%- icon('calendar') %>Ajouté le <%= fmtDate(c.created_at) %></span>
+        <span><%- icon('clock') %><%= c.last_login_at ? 'Dernière connexion le ' + fmtDate(c.last_login_at, true) : 'Jamais connecté' %></span>
+      </div>
+    </div>
+  </div>
+  <% if (!c.active) { %><span class="badge badge-alert big">Accès désactivé</span><% } %>
+</div>
+
+<div class="layout-2">
+  <div>
+    <section class="card flush reveal" style="--d: 1">
+      <div class="section-row pad">
+        <h2 class="section-title">Ses dossiers (<%= total %>)</h2>
+        <% if (total) { %><a class="btn btn-ghost btn-small" href="<%= adminPath %>?commercial=<%= c.id %>">Filtrer le tableau de bord</a><% } %>
+      </div>
+      <% if (!dossiers.length) { %>
+        <p class="muted pad">Aucun dossier créé pour le moment.</p>
+      <% } else { %>
+        <table class="table">
+          <thead><tr><th>Client</th><th>Statut</th><th>Installation</th><th>Créé le</th></tr></thead>
+          <tbody>
+            <% dossiers.forEach((d, i) => { %>
+              <tr class="clickable" style="--i: <%= i %>" data-href="<%= adminPath %>/dossiers/<%= d.id %>">
+                <td><a href="<%= adminPath %>/dossiers/<%= d.id %>"><strong><%= d.nom %></strong></a><div class="muted small"><%= d.telephone %></div></td>
+                <td data-label="Statut"><span class="badge badge-<%= d.status %>"><%= stepLabel(d.status) %></span><% if (d.open_requests) { %> <span class="badge badge-alert"><%= d.open_requests %> demande<%= d.open_requests > 1 ? 's' : '' %></span><% } %></td>
+                <td data-label="Installation"><%= fmtDate(d.installation_date) || '—' %></td>
+                <td data-label="Créé le" class="small muted"><%= fmtDate(d.created_at) %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      <% } %>
+    </section>
+  </div>
+
+  <aside>
+    <section class="card reveal" style="--d: 2">
+      <h2 class="section-title">Nom affiché</h2>
+      <form method="post" action="<%= adminPath %>/commerciaux/<%= c.id %>/nom" class="form">
+        <input name="nom" value="<%= c.nom %>" maxlength="100" aria-label="Nom du commercial" placeholder="Prénom Nom">
+        <button class="btn btn-small">Enregistrer</button>
+      </form>
+    </section>
+
+    <section class="card reveal" style="--d: 3">
+      <h2 class="section-title">Accès</h2>
+      <p class="small">Identifiant : <code><%= c.login_id %></code></p>
+      <form method="post" action="<%= adminPath %>/commerciaux/<%= c.id %>/nouveaux-acces" data-confirm="Générer un nouveau mot de passe et l’envoyer à <%= c.email %> ? L’ancien ne fonctionnera plus.">
+        <button class="btn btn-ghost btn-small"><%- icon('key') %>Générer de nouveaux accès</button>
+      </form>
+      <form method="post" action="<%= adminPath %>/commerciaux/<%= c.id %>/acces" style="margin-top:.6rem" <% if (c.active) { %>data-confirm="Désactiver l’accès de ce commercial ? Il ne pourra plus se connecter, ses dossiers sont conservés."<% } %>>
+        <input type="hidden" name="active" value="<%= c.active ? '0' : '1' %>">
+        <button class="btn btn-ghost btn-small"><%- icon(c.active ? 'lock' : 'check') %><%= c.active ? 'Désactiver l’accès' : 'Réactiver l’accès' %></button>
+      </form>
+    </section>
+
+    <% if (!total) { %>
+    <section class="card danger reveal" style="--d: 4" id="danger">
+      <h2 class="section-title">Supprimer le commercial</h2>
+      <form method="post" action="<%= adminPath %>/commerciaux/<%= c.id %>/supprimer" class="form">
+        <label class="field"><span class="label small">Recopiez <code><%= c.login_id %></code> pour confirmer</span><input name="confirm" autocomplete="off"></label>
+        <button class="btn btn-danger btn-small">Supprimer définitivement</button>
+      </form>
+    </section>
+    <% } %>
+  </aside>
+</div>
+<%- include('../partials/footer') %>

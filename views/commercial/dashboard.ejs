@@ -1,0 +1,79 @@
+<%- include('../partials/header') %>
+<% const total = Object.values(counts).reduce((a, b) => a + b, 0);
+   const termines = counts.termine || 0;
+   const enCours = total - termines;
+   const planned = counts.date_fixee || 0;
+   const base = '/espace'; %>
+<div class="page-head row reveal">
+  <div>
+    <span class="eyebrow">Espace commercial</span>
+    <h1>Mes dossiers</h1>
+    <p class="muted">Créez un dossier par client et suivez son avancement jusqu’à l’installation.</p>
+  </div>
+  <a class="btn" href="/espace/dossiers/nouveau"><%- icon('plus') %>Nouveau dossier</a>
+</div>
+
+<div class="stats">
+  <a class="stat reveal" style="--d: 1" href="<%= base %>"><span class="stat-icon"><%- icon('folder') %></span><div class="stat-value" data-count="<%= total %>"><%= total %></div><div class="stat-label">Dossiers au total</div></a>
+  <a class="stat blue reveal" style="--d: 2" href="<%= base %>?statut=fiche_recue"><span class="stat-icon"><%- icon('chart') %></span><div class="stat-value" data-count="<%= enCours %>"><%= enCours %></div><div class="stat-label">En cours</div></a>
+  <a class="stat amber reveal" style="--d: 3" href="<%= base %>?statut=date_fixee"><span class="stat-icon"><%- icon('calendar') %></span><div class="stat-value" data-count="<%= planned %>"><%= planned %></div><div class="stat-label">Installation planifiée</div></a>
+  <a class="stat reveal" style="--d: 4" href="<%= base %>?statut=termine"><span class="stat-icon"><%- icon('check') %></span><div class="stat-value" data-count="<%= termines %>"><%= termines %></div><div class="stat-label">Installations terminées</div></a>
+</div>
+
+<% if (total) { %>
+<nav class="tabs reveal" style="--d: 5">
+  <a class="<%= !status ? 'active' : '' %>" href="<%= base %><%= q ? '?q=' + encodeURIComponent(q) : '' %>">Tous <span class="count"><%= total %></span></a>
+  <% STEPS.forEach((s) => { %>
+    <a class="<%= status === s.key ? 'active' : '' %>" href="<%= base %>?statut=<%= s.key %><%= q ? '&q=' + encodeURIComponent(q) : '' %>"><%= s.label %> <span class="count"><%= counts[s.key] || 0 %></span></a>
+  <% }) %>
+</nav>
+
+<form class="search reveal" style="--d: 6" method="get" action="<%= base %>">
+  <% if (status) { %><input type="hidden" name="statut" value="<%= status %>"><% } %>
+  <span class="input-icon"><%- icon('search') %><input type="search" name="q" aria-label="Rechercher un dossier" value="<%= q %>" placeholder="Rechercher : nom, téléphone, adresse…"></span>
+  <button class="btn btn-ghost">Rechercher</button>
+</form>
+<% } %>
+
+<% if (!dossiers.length) { %>
+  <div class="card empty-state reveal" style="--d: 7">
+    <%- icon('folder') %>
+    <% if (total === 0) { %>
+      <h2>Aucun dossier pour le moment</h2>
+      <p>Remplissez la fiche de votre premier client et joignez son avis d’imposition.</p>
+      <a class="btn" href="/espace/dossiers/nouveau"><%- icon('plus') %>Créer mon premier dossier</a>
+    <% } else { %>
+      <h2>Aucun résultat</h2>
+      <p>Aucun dossier ne correspond à votre recherche.</p>
+    <% } %>
+  </div>
+<% } else { %>
+  <div class="table-wrap card flush reveal" style="--d: 7">
+    <table class="table">
+      <thead><tr><th>Client</th><th>Avancement</th><th>Installation</th><th>Demandes</th><th>Créé le</th></tr></thead>
+      <tbody>
+        <% dossiers.forEach((d, i) => { const idx = STEP_KEYS.indexOf(d.status); %>
+          <tr class="clickable" style="--i: <%= i %>" data-href="/espace/dossiers/<%= d.id %>">
+            <td>
+              <div class="client-cell">
+                <span class="avatar"><%= initials(d.nom) %></span>
+                <div>
+                  <a href="/espace/dossiers/<%= d.id %>"><strong><%= d.nom %></strong></a>
+                  <div class="muted small"><%= d.telephone %><%= d.adresse ? ' · ' + d.adresse : '' %></div>
+                </div>
+              </div>
+            </td>
+            <td data-label="Avancement">
+              <span class="badge badge-<%= d.status %>"><%= stepLabel(d.status) %></span>
+              <div class="mini-progress" aria-hidden="true"><span style="--p: <%= Math.max(Math.round(idx / (STEPS.length - 1) * 100), 4) %>%"></span></div>
+            </td>
+            <td data-label="Installation"><%= fmtDate(d.installation_date) || '—' %></td>
+            <td data-label="Demandes"><% if (d.open_requests) { %><span class="badge badge-req-en_cours"><%= d.open_requests %> en attente</span><% } else if (d.answered_requests) { %><span class="badge badge-req-traitee">Répondu</span><% } else { %><span class="muted">—</span><% } %></td>
+            <td data-label="Créé le" class="small muted"><%= fmtDate(d.created_at) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+<%- include('../partials/footer') %>

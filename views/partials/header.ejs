@@ -23,20 +23,22 @@
     </a>
     <% if (area === 'admin' && isAdmin) { %>
       <nav class="nav">
-        <a class="nav-link <%= path === adminPath || path.startsWith(adminPath + '/clients') ? 'active' : '' %>" href="<%= adminPath %>" aria-label="Clients"><%- icon('users') %><span>Clients</span></a>
+        <a class="nav-link <%= path === adminPath || path.startsWith(adminPath + '/dossiers') ? 'active' : '' %>" href="<%= adminPath %>" aria-label="Dossiers"><%- icon('folder') %><span>Dossiers</span></a>
+        <a class="nav-link <%= path.startsWith(adminPath + '/commerciaux') ? 'active' : '' %>" href="<%= adminPath %>/commerciaux" aria-label="Commerciaux"><%- icon('users') %><span>Commerciaux</span></a>
         <a class="nav-link <%= path.startsWith(adminPath + '/demandes') ? 'active' : '' %>" href="<%= adminPath %>/demandes" aria-label="Demandes"><%- icon('inbox') %><span>Demandes</span></a>
         <a class="nav-link <%= path.startsWith(adminPath + '/parametres') ? 'active' : '' %>" href="<%= adminPath %>/parametres" aria-label="Paramètres"><%- icon('settings') %><span>Paramètres</span></a>
         <span class="nav-sep"></span>
         <%- include('theme-toggle') %>
-        <a class="btn btn-small" href="<%= adminPath %>/inviter"><%- icon('plus') %>Inviter</a>
+        <a class="btn btn-small" href="<%= adminPath %>/commerciaux/ajouter" aria-label="Ajouter un commercial"><%- icon('plus') %><span>Commercial</span></a>
         <form method="post" action="<%= adminPath %>/deconnexion"><button class="link" title="Déconnexion" aria-label="Déconnexion"><%- icon('logout') %><span>Déconnexion</span></button></form>
       </nav>
-    <% } else if (client) { %>
+    <% } else if (commercial) { %>
       <nav class="nav">
-        <span class="nav-id"><%= client.login_id %></span>
-        <a class="nav-link <%= path === '/espace' ? 'active' : '' %>" href="/espace" aria-label="Mon dossier"><%- icon('home') %><span>Mon dossier</span></a>
-        <%- include('theme-toggle') %>
+        <span class="nav-id"><%= commercial.nom || commercial.login_id %></span>
+        <a class="nav-link <%= path === '/espace' || (path.startsWith('/espace/dossiers/') && path !== '/espace/dossiers/nouveau') ? 'active' : '' %>" href="/espace" aria-label="Mes dossiers"><%- icon('folder') %><span>Mes dossiers</span></a>
         <a class="nav-link <%= path === '/espace/mot-de-passe' ? 'active' : '' %>" href="/espace/mot-de-passe" aria-label="Mot de passe"><%- icon('key') %><span>Mot de passe</span></a>
+        <%- include('theme-toggle') %>
+        <a class="btn btn-small" href="/espace/dossiers/nouveau" aria-label="Nouveau dossier"><%- icon('plus') %><span>Nouveau dossier</span></a>
         <form method="post" action="/deconnexion"><button class="link" title="Déconnexion" aria-label="Déconnexion"><%- icon('logout') %><span>Déconnexion</span></button></form>
       </nav>
     <% } %>

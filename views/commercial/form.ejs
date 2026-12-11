@@ -1,33 +1,35 @@
 <%- include('../partials/header') %>
+<% const action = dossier ? `/espace/dossiers/${dossier.id}/modifier` : '/espace/dossiers/nouveau'; const pdfUrl = dossier ? `/espace/dossiers/${dossier.id}/pdf` : null; %>
+<a class="back-link" href="<%= dossier ? `/espace/dossiers/${dossier.id}` : '/espace' %>"><%- icon('back') %><%= dossier ? 'Retour au dossier' : 'Mes dossiers' %></a>
 <div class="page-head reveal">
   <span class="eyebrow">Opération PAC air/eau</span>
-  <h1>Ma fiche</h1>
-  <p class="muted">Merci de compléter toutes les informations ci-dessous et de joindre votre avis d’imposition.</p>
+  <h1><%= dossier ? 'Modifier le dossier' : 'Nouveau dossier client' %></h1>
+  <p class="muted">Complétez les informations du client et joignez son avis d’imposition (un seul PDF).</p>
 </div>
 <% if (formError) { %><div class="alert alert-error" role="alert"><%= formError %></div><% } %>
 
-<form method="post" action="/espace/fiche" enctype="multipart/form-data" class="form" novalidate>
+<form method="post" action="<%= action %>" enctype="multipart/form-data" class="form" novalidate>
   <section class="card reveal" style="--d: 1">
     <h2 class="section-title"><span class="section-num">1</span>Informations client</h2>
     <div class="grid-2">
       <label class="field <%= errors.nom ? 'has-error' : '' %>">
         <span class="label">Nom et prénom</span>
-        <input name="nom" <%- errors.nom ? 'aria-invalid="true" aria-describedby="err-nom"' : '' %> value="<%= values.nom || '' %>" autocomplete="name" required>
+        <input name="nom" <%- errors.nom ? 'aria-invalid="true" aria-describedby="err-nom"' : '' %> value="<%= values.nom || '' %>" autocomplete="off" required>
         <% if (errors.nom) { %><span class="error" id="err-nom"><%= errors.nom %></span><% } %>
       </label>
       <label class="field <%= errors.telephone ? 'has-error' : '' %>">
         <span class="label">Téléphone</span>
-        <input type="tel" name="telephone" <%- errors.telephone ? 'aria-invalid="true" aria-describedby="err-telephone"' : '' %> value="<%= values.telephone || '' %>" autocomplete="tel" required>
+        <input type="tel" name="telephone" <%- errors.telephone ? 'aria-invalid="true" aria-describedby="err-telephone"' : '' %> value="<%= values.telephone || '' %>" autocomplete="off" required>
         <% if (errors.telephone) { %><span class="error" id="err-telephone"><%= errors.telephone %></span><% } %>
       </label>
       <label class="field span-2 <%= errors.adresse ? 'has-error' : '' %>">
         <span class="label">Adresse complète</span>
-        <input name="adresse" <%- errors.adresse ? 'aria-invalid="true" aria-describedby="err-adresse"' : '' %> value="<%= values.adresse || '' %>" autocomplete="street-address" placeholder="N°, rue, code postal, ville" required>
+        <input name="adresse" <%- errors.adresse ? 'aria-invalid="true" aria-describedby="err-adresse"' : '' %> value="<%= values.adresse || '' %>" autocomplete="off" placeholder="N°, rue, code postal, ville" required>
         <% if (errors.adresse) { %><span class="error" id="err-adresse"><%= errors.adresse %></span><% } %>
       </label>
       <label class="field span-2 <%= errors.contact_email ? 'has-error' : '' %>">
-        <span class="label">E-mail</span>
-        <input type="email" name="contact_email" <%- errors.contact_email ? 'aria-invalid="true" aria-describedby="err-contact_email"' : '' %> value="<%= values.contact_email || client.email %>" autocomplete="email" required>
+        <span class="label">E-mail <span class="muted small">(facultatif)</span></span>
+        <input type="email" name="contact_email" <%- errors.contact_email ? 'aria-invalid="true" aria-describedby="err-contact_email"' : '' %> value="<%= values.contact_email || '' %>" autocomplete="off">
         <% if (errors.contact_email) { %><span class="error" id="err-contact_email"><%= errors.contact_email %></span><% } %>
       </label>
     </div>
@@ -63,13 +65,13 @@
     <h2 class="section-title"><span class="section-num">3</span>Avis d’imposition</h2>
     <div class="field <%= errors.avis ? 'has-error' : '' %>">
       <% if (values.pdf_file) { %>
-        <div class="current-file"><%- icon('file') %><span>Fichier actuel : <a href="/espace/pdf"><%= values.pdf_name %></a></span></div>
+        <div class="current-file"><%- icon('file') %><span>Fichier <%= dossier ? 'actuel' : 'déjà joint' %> : <% if (pdfUrl) { %><a href="<%= pdfUrl %>"><%= values.pdf_name %></a><% } else { %><strong><%= values.pdf_name %></strong><% } %></span></div>
       <% } %>
       <label class="dropzone" data-max-mb="<%= maxPdfMb %>">
         <input type="file" name="avis" <%- errors.avis ? 'aria-invalid="true" aria-describedby="err-avis"' : '' %> accept="application/pdf,.pdf" <%= values.pdf_file ? '' : 'required' %>>
         <span class="dropzone-icon"><%- icon('upload') %></span>
         <span>
-          <strong data-file-name><%= values.pdf_file ? 'Remplacer le fichier (facultatif)' : 'Cliquez ou glissez votre avis d’imposition ici' %></strong>
+          <strong data-file-name><%= values.pdf_file ? 'Remplacer le fichier (facultatif)' : 'Cliquez ou glissez l’avis d’imposition ici' %></strong>
           <span class="muted" data-file-hint>Un seul fichier, uniquement en PDF, <%= maxPdfMb %> Mo maximum</span>
         </span>
       </label>
@@ -78,8 +80,8 @@
   </section>
 
   <div class="actions reveal" style="--d: 4">
-    <% if (client.form_submitted_at) { %><a class="btn btn-ghost" href="/espace">Annuler</a><% } %>
-    <button class="btn">Envoyer ma fiche <%- icon('arrow', 'arrow') %></button>
+    <a class="btn btn-ghost" href="<%= dossier ? `/espace/dossiers/${dossier.id}` : '/espace' %>">Annuler</a>
+    <button class="btn"><%= dossier ? 'Enregistrer' : 'Envoyer le dossier' %> <%- icon('arrow', 'arrow') %></button>
   </div>
 </form>
 

@@ -73,10 +73,10 @@ function validateForm(body) {
     marque_chaudiere: str(b.marque_chaudiere, 100),
   };
 
-  if (!data.nom) errors.nom = 'Indiquez votre nom et prénom.';
-  if (!data.adresse) errors.adresse = 'Indiquez votre adresse complète.';
+  if (!data.nom) errors.nom = 'Indiquez le nom et prénom du client.';
+  if (!data.adresse) errors.adresse = 'Indiquez l’adresse complète du client.';
   if (!/^[+0-9 .()-]{6,30}$/.test(data.telephone)) errors.telephone = 'Indiquez un numéro de téléphone valide.';
-  if (!isEmail(data.contact_email)) errors.contact_email = 'Indiquez une adresse email valide.';
+  if (data.contact_email && !isEmail(data.contact_email)) errors.contact_email = 'Indiquez une adresse email valide.';
 
   const surface = Number(data.surface);
   if (!data.surface || !Number.isFinite(surface) || surface <= 0 || surface > 10000) errors.surface = 'Indiquez la surface chauffée en m².';

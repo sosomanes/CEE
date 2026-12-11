@@ -68,8 +68,8 @@ app.use((req, res, next) => {
   res.locals.flash = req.session.flash || null;
   if (req.session.flash) req.session.flash = null;
   req.flash = (type, msg) => { req.session.flash = { type, msg }; };
-  res.locals.area = 'client';
-  res.locals.client = null;
+  res.locals.area = 'commercial';
+  res.locals.commercial = null;
   res.locals.isAdmin = !!req.session.admin;
   res.locals.companyName = config.companyName;
   res.locals.baseUrl = config.baseUrl;
@@ -91,7 +91,7 @@ app.get('/robots.txt', (req, res) => res.type('text/plain').send('User-agent: *\
 app.get('/favicon.ico', (req, res) => res.redirect(301, '/static/img/logo.png'));
 
 app.use(config.adminPath, require('./routes/admin'));
-app.use('/', require('./routes/client'));
+app.use('/', require('./routes/commercial'));
 
 app.use((req, res) => res.status(404).render('error', { title: 'Page introuvable', message: 'Cette page n’existe pas.' }));
 app.use((err, req, res, next) => {
