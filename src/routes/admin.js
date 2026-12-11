@@ -4,7 +4,8 @@ const db = require('../db');
 const config = require('../config');
 const { STEPS, STEP_KEYS, stepLabel, REQUEST_STATUSES } = require('../constants');
 const { requireAdmin, tooManyAttempts, recordFailure, clearFailures } = require('../auth');
-const { sendMail, fillInvite, DEFAULT_INVITE_SUBJECT, DEFAULT_INVITE_BODY, smtpConfigured } = require('../mail');
+const { sendMail, fillInvite, isConfigured, DEFAULT_INVITE_SUBJECT, DEFAULT_INVITE_BODY } = require('../mail');
+const settings = require('../settings');
 const { ensurePdf, deletePdf } = require('../form');
 const { newLoginId, newPassword, isEmail, str, safeEqual } = require('../util');
 
@@ -62,7 +63,7 @@ router.get('/inviter', (req, res) => {
     title: 'Inviter un client',
     values: { email: '', subject: DEFAULT_INVITE_SUBJECT, body: DEFAULT_INVITE_BODY },
     error: null,
-    smtpConfigured,
+    smtpConfigured: isConfigured(),
   });
 });
 
@@ -80,7 +81,7 @@ router.post('/inviter', async (req, res) => {
       error = `Un client existe déjà avec cet email (${existing.login_id}). Cochez la case pour créer quand même un nouveau dossier.`;
     }
   }
-  if (error) return res.status(400).render('admin/invite', { title: 'Inviter un client', values, error, smtpConfigured });
+  if (error) return res.status(400).render('admin/invite', { title: 'Inviter un client', values, error, smtpConfigured: isConfigured() });
 
   let loginId;
   do loginId = newLoginId(); while (db.getClientByLogin(loginId));
@@ -202,6 +203,70 @@ router.post('/demandes/:id', async (req, res) => {
   }
   req.flash('success', msg);
   res.redirect(req.body?.back === 'list' ? `${A}/demandes` : `${A}/clients/${r.client_id}#demandes`);
+});
+
+// --- Paramètres (envoi des emails) ---
+function renderSettings(res, extra = {}) {
+  const s = settings.smtp();
+  res.render('admin/settings', {
+    title: 'Paramètres',
+    s,
+    values: {
+      smtp_host: s.fromEnv ? '' : s.host,
+      smtp_port: s.fromEnv ? '' : (s.host ? String(s.port) : ''),
+      smtp_secure: s.secure,
+      smtp_user: s.fromEnv ? '' : s.user,
+      mail_from_name: s.fromName,
+      mail_from_email: s.fromEmail,
+      admin_notify_email: s.notify,
+    },
+    errors: {},
+    ...extra,
+  });
+}
+
+router.get('/parametres', (req, res) => renderSettings(res));
+
+router.post('/parametres', (req, res) => {
+  const b = req.body || {};
+  const values = {
+    smtp_host: str(b.smtp_host, 200).toLowerCase(),
+    smtp_port: str(b.smtp_port, 5),
+    smtp_secure: b.smtp_secure === '1' ? '1' : '0',
+    smtp_user: str(b.smtp_user, 254),
+    smtp_pass: typeof b.smtp_pass === 'string' ? b.smtp_pass.trim().slice(0, 500) : '',
+    clear_pass: b.clear_pass === '1',
+    mail_from_name: str(b.mail_from_name, 100),
+    mail_from_email: str(b.mail_from_email, 254).toLowerCase(),
+    admin_notify_email: str(b.admin_notify_email, 254).toLowerCase(),
+  };
+  const errors = {};
+  if (values.smtp_host && !/^[a-z0-9.-]+$/.test(values.smtp_host)) errors.smtp_host = 'Adresse de serveur invalide (ex. : smtp.gmail.com).';
+  if (values.smtp_host && !/^\d{2,5}$/.test(values.smtp_port)) errors.smtp_port = 'Indiquez le port (465 ou 587 en général).';
+  if (values.mail_from_email && !isEmail(values.mail_from_email)) errors.mail_from_email = 'Adresse email invalide.';
+  if (values.admin_notify_email && !isEmail(values.admin_notify_email)) errors.admin_notify_email = 'Adresse email invalide.';
+  if (!values.smtp_host) Object.assign(values, { smtp_port: '', smtp_secure: '', smtp_user: '' });
+  if (Object.keys(errors).length) {
+    return res.status(400).render('admin/settings', { title: 'Paramètres', s: settings.smtp(), values: { ...values, smtp_secure: values.smtp_secure === '1' }, errors });
+  }
+  settings.saveSmtp(values);
+  req.flash('success', 'Paramètres enregistrés. Envoyez un email de test pour vérifier.');
+  res.redirect(`${A}/parametres`);
+});
+
+router.post('/parametres/test', async (req, res) => {
+  const to = str(req.body?.to, 254);
+  if (!isEmail(to)) {
+    req.flash('error', 'Indiquez une adresse valide pour l’email de test.');
+    return res.redirect(`${A}/parametres#test`);
+  }
+  const mail = await sendMail({
+    to,
+    subject: `Email de test – ${config.companyName}`,
+    text: `Bonjour,\n\nCet email confirme que l'envoi des emails de votre espace client fonctionne.\n\n${config.companyName}`,
+  });
+  req.flash(mail.sent ? 'success' : 'error', mail.sent ? `Email de test envoyé à ${to}. Vérifiez votre boîte de réception (et les spams).` : `Échec de l’envoi : ${mail.error}.`);
+  res.redirect(`${A}/parametres#test`);
 });
 
 module.exports = router;

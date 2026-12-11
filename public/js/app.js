@@ -3,6 +3,18 @@
   'use strict';
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // Thème clair / sombre : le choix est gardé dans un cookie (lu par le serveur pour éviter un flash).
+  const root = document.documentElement;
+  const isDark = () => root.dataset.theme === 'dark' || (root.dataset.theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = isDark() ? 'light' : 'dark';
+      if (!reduceMotion) { root.classList.add('theme-anim'); setTimeout(() => root.classList.remove('theme-anim'), 400); }
+      root.dataset.theme = next;
+      document.cookie = 'theme=' + next + '; Path=/; Max-Age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+    });
+  });
+
   // Messages de confirmation : disparaissent après quelques secondes.
   document.querySelectorAll('.alert[data-autohide]').forEach((el) => {
     if (!el.classList.contains('alert-success') && !el.classList.contains('alert-info')) return;
@@ -105,6 +117,21 @@
       firstError.focus({ preventScroll: true });
     }, 350);
   }
+
+  // Paramètres : préréglages des serveurs d'envoi.
+  document.querySelectorAll('[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const [host, port, secure] = btn.dataset.preset.split('|');
+      const form = btn.closest('form');
+      form.querySelector('[name=smtp_host]').value = host;
+      form.querySelector('[name=smtp_port]').value = port;
+      form.querySelector('[name=smtp_secure]').checked = secure === '1';
+      document.querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('selected', b === btn));
+      const hint = document.querySelector('[data-preset-hint]');
+      if (hint) hint.hidden = host !== 'smtp.gmail.com';
+      form.querySelector('[name=smtp_user]').focus();
+    });
+  });
 
   // Confirmation avant certaines actions.
   document.querySelectorAll('form[data-confirm]').forEach((form) => {

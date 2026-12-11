@@ -50,6 +50,10 @@ CREATE TABLE IF NOT EXISTS events (
   message TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_requests_client ON requests(client_id);
 CREATE INDEX IF NOT EXISTS idx_events_client ON events(client_id);
 `;
@@ -128,6 +132,13 @@ module.exports = {
   },
   updateRequest: (id, status, reply) =>
     db.prepare('UPDATE requests SET status = ?, admin_reply = ?, updated_at = ? WHERE id = ?').run(status, reply, now(), id),
+
+  // --- Paramètres ---
+  getSetting: (key) => db.prepare('SELECT value FROM settings WHERE key = ?').get(key)?.value ?? null,
+  setSetting: (key, value) => {
+    if (value === null || value === undefined || value === '') db.prepare('DELETE FROM settings WHERE key = ?').run(key);
+    else db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, String(value));
+  },
 
   // --- Historique ---
   addEvent: (clientId, message) =>

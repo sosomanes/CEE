@@ -1,0 +1,94 @@
+<%- include('../partials/header') %>
+<div class="page-head reveal">
+  <span class="eyebrow">Configuration</span>
+  <h1>Paramètres</h1>
+  <p class="muted">Réglez l’envoi des emails (invitations, avancement des dossiers, réponses aux demandes).</p>
+</div>
+
+<div class="layout-2">
+  <div>
+    <form method="post" action="<%= adminPath %>/parametres" class="form card reveal" style="--d: 1" autocomplete="off">
+      <h2 class="section-title">Envoi des emails</h2>
+
+      <% if (s.host && !s.passUnreadable) { %>
+        <div class="alert alert-success">Envoi configuré avec <strong>&nbsp;<%= s.host %></strong><%= s.fromEnv ? ' (réglé par les variables de l’hébergeur)' : '' %>.</div>
+      <% } else if (s.passUnreadable) { %>
+        <div class="alert alert-warning">Le mot de passe enregistré ne peut plus être lu (la clé du site a changé). Saisissez-le à nouveau.</div>
+      <% } else { %>
+        <div class="alert alert-warning">Aucun envoi configuré : les accès des clients s’affichent seulement à l’écran.</div>
+      <% } %>
+
+      <div class="field">
+        <span class="label">Remplir automatiquement pour…</span>
+        <div class="presets">
+          <button type="button" class="btn btn-ghost btn-small" data-preset="smtp.gmail.com|465|1">Gmail</button>
+          <button type="button" class="btn btn-ghost btn-small" data-preset="smtp-mail.outlook.com|587|0">Outlook / Hotmail</button>
+          <button type="button" class="btn btn-ghost btn-small" data-preset="smtp-relay.brevo.com|587|0">Brevo</button>
+          <button type="button" class="btn btn-ghost btn-small" data-preset="ssl0.ovh.net|465|1">OVH</button>
+        </div>
+        <span class="hint" data-preset-hint hidden>Pour Gmail, le mot de passe n’est pas celui de votre compte : créez un « mot de passe d’application » sur <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a> (validation en deux étapes requise).</span>
+      </div>
+
+      <div class="grid-2">
+        <label class="field <%= errors.smtp_host ? 'has-error' : '' %>">
+          <span class="label">Serveur SMTP</span>
+          <input name="smtp_host" value="<%= values.smtp_host %>" placeholder="smtp.exemple.fr" autocapitalize="none" spellcheck="false">
+          <% if (errors.smtp_host) { %><span class="error"><%= errors.smtp_host %></span><% } %>
+        </label>
+        <label class="field <%= errors.smtp_port ? 'has-error' : '' %>">
+          <span class="label">Port</span>
+          <input name="smtp_port" value="<%= values.smtp_port %>" inputmode="numeric" placeholder="465 ou 587">
+          <% if (errors.smtp_port) { %><span class="error"><%= errors.smtp_port %></span><% } %>
+        </label>
+        <label class="checkbox span-2"><input type="checkbox" name="smtp_secure" value="1" <%= values.smtp_secure ? 'checked' : '' %>> Connexion sécurisée dès le départ (SSL/TLS, port 465)</label>
+        <label class="field">
+          <span class="label">Identifiant (souvent votre adresse email)</span>
+          <input name="smtp_user" value="<%= values.smtp_user %>" autocapitalize="none" spellcheck="false" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="label">Mot de passe</span>
+          <span class="input-icon has-toggle"><%- icon('lock') %><input type="password" name="smtp_pass" autocomplete="new-password" placeholder="<%= s.passStored && !s.passUnreadable ? '•••••••• (enregistré)' : '' %>"><button type="button" class="pw-toggle" aria-label="Afficher le mot de passe"><%- icon('eye') %></button></span>
+          <span class="hint"><%= s.passStored ? 'Laissez vide pour garder le mot de passe enregistré.' : 'Il est enregistré chiffré et n’est jamais réaffiché.' %></span>
+        </label>
+        <% if (s.passStored) { %><label class="checkbox span-2"><input type="checkbox" name="clear_pass" value="1"> Supprimer le mot de passe enregistré</label><% } %>
+      </div>
+
+      <h3>Expéditeur</h3>
+      <div class="grid-2">
+        <label class="field">
+          <span class="label">Nom affiché</span>
+          <input name="mail_from_name" value="<%= values.mail_from_name %>" placeholder="<%= companyName %>">
+        </label>
+        <label class="field <%= errors.mail_from_email ? 'has-error' : '' %>">
+          <span class="label">Adresse d’envoi</span>
+          <input type="email" name="mail_from_email" value="<%= values.mail_from_email %>" placeholder="Par défaut : l’identifiant ci-dessus">
+          <% if (errors.mail_from_email) { %><span class="error"><%= errors.mail_from_email %></span><% } %>
+        </label>
+      </div>
+
+      <h3>Alertes</h3>
+      <label class="field <%= errors.admin_notify_email ? 'has-error' : '' %>">
+        <span class="label">Recevoir une alerte à chaque fiche ou demande envoyée par un client</span>
+        <input type="email" name="admin_notify_email" value="<%= values.admin_notify_email %>" placeholder="votre.adresse@exemple.fr (laisser vide pour désactiver)">
+        <% if (errors.admin_notify_email) { %><span class="error"><%= errors.admin_notify_email %></span><% } %>
+      </label>
+
+      <div class="actions"><button class="btn"><%- icon('check') %>Enregistrer</button></div>
+    </form>
+  </div>
+
+  <aside>
+    <form method="post" action="<%= adminPath %>/parametres/test" class="form card reveal" style="--d: 2" id="test">
+      <h2 class="section-title">Tester l’envoi</h2>
+      <p class="muted small" style="margin:0">Enregistrez d’abord vos réglages, puis envoyez-vous un email de test.</p>
+      <label class="field"><span class="label">Adresse de test</span><input type="email" name="to" value="<%= s.notify || s.user || '' %>" required></label>
+      <button class="btn btn-ghost" <%= s.host ? '' : 'disabled' %>><%- icon('send') %>Envoyer un email de test</button>
+    </form>
+    <section class="card reveal" style="--d: 3">
+      <h2 class="section-title">Apparence</h2>
+      <p class="small muted" style="margin:0 0 .75rem">Thème clair ou sombre : utilisez le bouton <span class="inline-icon"><%- icon('moon') %></span> en haut de la page. Chaque personne (vous et vos clients) peut choisir le sien.</p>
+      <%- include('../partials/theme-toggle') %>
+    </section>
+  </aside>
+</div>
+<%- include('../partials/footer') %>

@@ -74,6 +74,9 @@ app.use((req, res, next) => {
   res.locals.companyName = config.companyName;
   res.locals.baseUrl = config.baseUrl;
   res.locals.adminPath = config.adminPath;
+  // Thème choisi par le visiteur (cookie « theme »), sinon celui de l'appareil.
+  const themeCookie = /(?:^|;\s*)theme=(light|dark)/.exec(req.headers.cookie || '');
+  res.locals.theme = themeCookie ? themeCookie[1] : 'auto';
   res.locals.maxPdfMb = config.maxPdfMb;
   res.locals.fmtDate = fmtDate;
   res.locals.icon = icon;
@@ -85,6 +88,7 @@ app.use((req, res, next) => {
 
 // Aucun moteur de recherche ne doit indexer le site (sans révéler l'adresse de l'admin).
 app.get('/robots.txt', (req, res) => res.type('text/plain').send('User-agent: *\nDisallow: /\n'));
+app.get('/favicon.ico', (req, res) => res.redirect(301, '/static/img/logo.png'));
 
 app.use(config.adminPath, require('./routes/admin'));
 app.use('/', require('./routes/client'));
