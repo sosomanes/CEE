@@ -15,6 +15,11 @@ function open() {
   // Sur Netlify, un seul fichier (pas de WAL) pour pouvoir le sauvegarder tel quel.
   db.exec(`PRAGMA journal_mode = ${config.storage === 'netlify' ? 'DELETE' : 'WAL'}; PRAGMA foreign_keys = ON;`);
   db.exec(SCHEMA);
+  // Ajouts de colonnes sur une base existante.
+  const cols = db.prepare('PRAGMA table_info(dossiers)').all().map((c) => c.name);
+  for (const col of ['justif_file', 'justif_name', 'justif_uploaded_at']) {
+    if (!cols.includes(col)) db.exec(`ALTER TABLE dossiers ADD COLUMN ${col} TEXT`);
+  }
 }
 
 const SCHEMA = `
@@ -44,7 +49,8 @@ CREATE TABLE IF NOT EXISTS dossiers (
   nom TEXT, adresse TEXT, telephone TEXT, contact_email TEXT,
   surface REAL, compteur TEXT, type_chauffage TEXT, nb_radiateurs INTEGER,
   type_radiateurs TEXT, isolation TEXT, chaudiere TEXT, marque_chaudiere TEXT,
-  pdf_file TEXT, pdf_name TEXT, pdf_uploaded_at TEXT
+  pdf_file TEXT, pdf_name TEXT, pdf_uploaded_at TEXT,
+  justif_file TEXT, justif_name TEXT, justif_uploaded_at TEXT
 );
 CREATE TABLE IF NOT EXISTS demandes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -73,7 +79,9 @@ CREATE INDEX IF NOT EXISTS idx_historique_dossier ON historique(dossier_id);
 open();
 
 const FORM_FIELDS = ['nom', 'adresse', 'telephone', 'contact_email', 'surface', 'compteur', 'type_chauffage',
-  'nb_radiateurs', 'type_radiateurs', 'isolation', 'chaudiere', 'marque_chaudiere'];
+  'nb_radiateurs', 'type_radiateurs', 'isolation', 'chaudiere', 'marque_chaudiere', 'installation_date'];
+// Colonnes de chaque document : avis -> pdf_*, justif -> justif_*.
+const DOC_COLS = { avis: 'pdf', justif: 'justif' };
 
 const OPEN_REQ = `(SELECT COUNT(*) FROM demandes r WHERE r.dossier_id = d.id AND r.status != 'traitee')`;
 
@@ -105,10 +113,16 @@ module.exports = {
   deleteCommercial: (id) => db.prepare('DELETE FROM commerciaux WHERE id = ?').run(id),
 
   // --- Dossiers clients ---
-  createDossier(commercialId, data, pdf) {
+  DOC_COLS,
+  createDossier(commercialId, data, docs) {
     const t = now();
-    const cols = [...FORM_FIELDS, 'commercial_id', 'created_at', 'updated_at', 'pdf_file', 'pdf_name', 'pdf_uploaded_at'];
-    const vals = [...FORM_FIELDS.map((f) => data[f] ?? null), commercialId, t, t, pdf.file, pdf.name, t];
+    const cols = [...FORM_FIELDS, 'commercial_id', 'created_at', 'updated_at'];
+    const vals = [...FORM_FIELDS.map((f) => data[f] ?? null), commercialId, t, t];
+    for (const [key, doc] of Object.entries(docs)) {
+      const c = DOC_COLS[key];
+      cols.push(`${c}_file`, `${c}_name`, `${c}_uploaded_at`);
+      vals.push(doc.file, doc.name, t);
+    }
     const r = db.prepare(`INSERT INTO dossiers (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`).run(...vals);
     return Number(r.lastInsertRowid);
   },
@@ -140,8 +154,10 @@ module.exports = {
     const params = FORM_FIELDS.map((f) => data[f] ?? null);
     db.prepare(`UPDATE dossiers SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`).run(...params, now(), id);
   },
-  setPdf: (id, pdf) =>
-    db.prepare('UPDATE dossiers SET pdf_file = ?, pdf_name = ?, pdf_uploaded_at = ?, updated_at = ? WHERE id = ?').run(pdf.file, pdf.name, now(), now(), id),
+  setDoc(id, key, doc) {
+    const c = DOC_COLS[key];
+    db.prepare(`UPDATE dossiers SET ${c}_file = ?, ${c}_name = ?, ${c}_uploaded_at = ?, updated_at = ? WHERE id = ?`).run(doc.file, doc.name, now(), now(), id);
+  },
   setStatus: (id, status, installationDate) =>
     db.prepare('UPDATE dossiers SET status = ?, installation_date = ?, updated_at = ? WHERE id = ?').run(status, installationDate || null, now(), id),
   setNote: (id, note) => db.prepare('UPDATE dossiers SET admin_note = ? WHERE id = ?').run(note, id),

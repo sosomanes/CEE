@@ -82,13 +82,17 @@
           <dt>Chaudière existante</dt><dd><%= choiceLabel('chaudiere', c.chaudiere) %></dd>
           <dt>Marque de la chaudière</dt><dd><%= c.marque_chaudiere %></dd>
         </dl>
-        <h3>Avis d’imposition</h3>
-        <% if (c.pdf_file) { %>
+        <h3>Documents</h3>
+        <% for (const doc of [{ key: 'avis', col: 'pdf', label: 'Avis d’imposition' }, { key: 'justif', col: 'justif', label: 'Justificatif de domicile' }]) { %>
           <div class="pdf-row">
             <span class="pdf-ic"><%- icon('file') %></span>
-            <div class="pdf-meta"><strong><%= c.pdf_name %></strong><span class="muted small">Reçu le <%= fmtDate(c.pdf_uploaded_at, true) %></span></div>
-            <a class="btn btn-small" href="<%= adminPath %>/dossiers/<%= c.id %>/pdf?voir=1" target="_blank" rel="noopener"><%- icon('eye') %>Ouvrir</a>
-            <a class="btn btn-ghost btn-small" href="<%= adminPath %>/dossiers/<%= c.id %>/pdf"><%- icon('download') %>Télécharger</a>
+            <% if (c[doc.col + '_file']) { %>
+              <div class="pdf-meta"><strong><%= doc.label %></strong><span class="muted small"><%= c[doc.col + '_name'] %> · reçu le <%= fmtDate(c[doc.col + '_uploaded_at'], true) %></span></div>
+              <a class="btn btn-small" href="<%= adminPath %>/dossiers/<%= c.id %>/pdf?doc=<%= doc.key %>&voir=1" target="_blank" rel="noopener"><%- icon('eye') %>Ouvrir</a>
+              <a class="btn btn-ghost btn-small" href="<%= adminPath %>/dossiers/<%= c.id %>/pdf?doc=<%= doc.key %>"><%- icon('download') %>Télécharger</a>
+            <% } else { %>
+              <div class="pdf-meta"><strong><%= doc.label %></strong><span class="muted small">Non fourni</span></div>
+            <% } %>
           </div>
         <% } %>
     </section>

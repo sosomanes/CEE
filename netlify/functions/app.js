@@ -14,7 +14,8 @@ process.env.CEE_STORAGE = 'netlify';
 process.env.DATA_DIR = '/tmp/cee-data';
 process.env.NODE_ENV = process.env.NODE_ENV || 'production';
 process.env.TRUST_PROXY = process.env.TRUST_PROXY || '1';
-process.env.PDF_MAX_MB = process.env.PDF_MAX_MB || '4';
+// Deux PDF par envoi et une limite de 6 Mo par requête sur Netlify : 2 Mo par fichier.
+process.env.PDF_MAX_MB = process.env.PDF_MAX_MB || '2';
 
 const serverless = require('serverless-http');
 const { connectLambda, getStore } = require('@netlify/blobs');

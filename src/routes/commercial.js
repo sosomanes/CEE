@@ -4,7 +4,7 @@ const db = require('../db');
 const config = require('../config');
 const { STEP_KEYS } = require('../constants');
 const { requireCommercial, tooManyAttempts, recordFailure, clearFailures } = require('../auth');
-const { uploadPdf, checkPdf, savePdf, deletePdf, pdfPath, ensurePdf, validateForm } = require('../form');
+const { DOCS, DOC_KEYS, uploadPdf, savePdf, deletePdf, pdfPath, ensurePdf, validateForm } = require('../form');
 const { notifyAdmin } = require('../mail');
 const { str, passwordStamp } = require('../util');
 
@@ -93,41 +93,55 @@ function renderForm(res, { dossier = null, values, errors = {}, formError = null
   });
 }
 
-/** PDF déposé lors d'une création qui avait des erreurs : gardé en session pour ne pas le redemander. */
-function pendingPdf(req) {
-  const p = req.session.pendingPdf;
-  return p && pdfPath(p.file) ? p : null;
+/** Documents déposés lors d'une création qui avait des erreurs : gardés en session pour ne pas les redemander. */
+function pendingDocs(req) {
+  const out = {};
+  for (const key of DOC_KEYS) {
+    const p = req.session.pendingDocs && req.session.pendingDocs[key];
+    if (p && pdfPath(p.file)) out[key] = p;
+  }
+  return out;
+}
+/** Valeurs des documents pour la vue : avis -> pdf_file/pdf_name, justif -> justif_file/justif_name. */
+function docValues(docs) {
+  const v = {};
+  for (const [key, doc] of Object.entries(docs)) {
+    const c = db.DOC_COLS[key];
+    v[`${c}_file`] = doc.file;
+    v[`${c}_name`] = doc.name;
+  }
+  return v;
 }
 
 router.get('/espace/dossiers/nouveau', auth, (req, res) => {
-  const p = pendingPdf(req);
-  renderForm(res, { values: p ? { pdf_file: p.file, pdf_name: p.name } : {} });
+  renderForm(res, { values: docValues(pendingDocs(req)) });
 });
 
 router.post('/espace/dossiers/nouveau', auth, uploadPdf, async (req, res) => {
   const { data, errors } = validateForm(req.body);
-  const pdfError = req.uploadError || checkPdf(req.file);
-  let pdf = pendingPdf(req);
+  const docs = pendingDocs(req);
   // Un PDF valide est gardé tout de suite : pas besoin de le rejoindre s'il y a une erreur ailleurs.
-  if (req.file && !pdfError) {
-    if (pdf) deletePdf(pdf.file);
-    pdf = savePdf(req.file);
-    req.session.pendingPdf = pdf;
+  for (const [key, file] of Object.entries(req.docs)) {
+    if (docs[key]) deletePdf(docs[key].file);
+    docs[key] = savePdf(file);
   }
-  if (pdfError) errors.avis = pdfError;
-  else if (!pdf) errors.avis = 'Joignez l’avis d’imposition du client au format PDF.';
+  req.session.pendingDocs = docs;
+  for (const d of DOCS) {
+    if (req.uploadErrors[d.key]) errors[d.key] = req.uploadErrors[d.key];
+    else if (!docs[d.key]) errors[d.key] = d.missing;
+  }
 
   if (Object.keys(errors).length) {
     return renderForm(res, {
       status: 400,
-      values: { ...req.body, pdf_file: pdf?.file, pdf_name: pdf?.name },
+      values: { ...req.body, ...docValues(docs) },
       errors,
       formError: 'Certains champs sont à corriger.',
     });
   }
 
-  const id = db.createDossier(req.commercial.id, data, pdf);
-  req.session.pendingPdf = null;
+  const id = db.createDossier(req.commercial.id, data, docs);
+  req.session.pendingDocs = null;
   db.addEvent(id, `Dossier créé par ${who(req.commercial)}`);
   await notifyAdmin(
     `Nouveau dossier – ${data.nom} (${who(req.commercial)})`,
@@ -155,21 +169,26 @@ router.post('/espace/dossiers/:id/modifier', auth, loadDossier, uploadPdf, async
   const d = req.dossier;
   if (!canEdit(d)) return res.redirect(`/espace/dossiers/${d.id}`);
   const { data, errors } = validateForm(req.body);
-  const pdfError = req.uploadError || checkPdf(req.file);
-  if (req.file && !pdfError) {
-    const saved = savePdf(req.file);
-    deletePdf(d.pdf_file);
-    db.setPdf(d.id, saved);
-    Object.assign(d, { pdf_file: saved.file, pdf_name: saved.name });
-    db.addEvent(d.id, 'Avis d’imposition remplacé par le commercial');
+  for (const doc of DOCS) {
+    const c = db.DOC_COLS[doc.key];
+    const file = req.docs[doc.key];
+    if (file) {
+      const had = !!d[`${c}_file`];
+      const saved = savePdf(file);
+      deletePdf(d[`${c}_file`]);
+      db.setDoc(d.id, doc.key, saved);
+      Object.assign(d, { [`${c}_file`]: saved.file, [`${c}_name`]: saved.name });
+      db.addEvent(d.id, `${doc.label} ${had ? 'remplacé' : 'ajouté'} par le commercial`);
+    }
+    if (req.uploadErrors[doc.key]) errors[doc.key] = req.uploadErrors[doc.key];
+    else if (!d[`${c}_file`]) errors[doc.key] = doc.missing;
   }
-  if (pdfError) errors.avis = pdfError;
 
   if (Object.keys(errors).length) {
     return renderForm(res, {
       status: 400,
       dossier: d,
-      values: { ...d, ...req.body, pdf_file: d.pdf_file, pdf_name: d.pdf_name },
+      values: { ...d, ...req.body, pdf_file: d.pdf_file, pdf_name: d.pdf_name, justif_file: d.justif_file, justif_name: d.justif_name },
       errors,
       formError: 'Certains champs sont à corriger.',
     });
@@ -185,9 +204,10 @@ router.post('/espace/dossiers/:id/modifier', auth, loadDossier, uploadPdf, async
 });
 
 router.get('/espace/dossiers/:id/pdf', auth, loadDossier, async (req, res) => {
-  const file = await ensurePdf(req.dossier.pdf_file);
+  const c = db.DOC_COLS[req.query.doc] || 'pdf';
+  const file = await ensurePdf(req.dossier[`${c}_file`]);
   if (!file) return res.status(404).send('Aucun fichier.');
-  res.download(file, req.dossier.pdf_name || 'avis.pdf');
+  res.download(file, req.dossier[`${c}_name`] || 'document.pdf');
 });
 
 router.post('/espace/dossiers/:id/demandes', auth, loadDossier, async (req, res) => {

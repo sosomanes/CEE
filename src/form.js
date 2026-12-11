@@ -7,20 +7,41 @@ const files = require('./files');
 const { CHOICES } = require('./constants');
 const { str, isEmail } = require('./util');
 
+// Documents du dossier : un seul PDF pour chacun.
+const DOCS = [
+  { key: 'avis', label: 'Avis d’imposition', missing: 'Joignez l’avis d’imposition du client au format PDF.' },
+  { key: 'justif', label: 'Justificatif de domicile', missing: 'Joignez le justificatif de domicile du client au format PDF.' },
+];
+const DOC_KEYS = DOCS.map((d) => d.key);
+
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: config.maxPdfBytes, files: 1, fields: 30 },
-}).single('avis');
+  limits: { fileSize: config.maxPdfBytes, files: DOCS.length, fields: 30 },
+}).fields(DOCS.map((d) => ({ name: d.key, maxCount: 1 })));
 
-/** Middleware multer qui transforme les erreurs en message lisible (req.uploadError). */
+/**
+ * Middleware multer. Remplit req.docs = { avis: file, justif: file }
+ * et req.uploadErrors = { avis: '…' } avec des messages lisibles.
+ */
 function uploadPdf(req, res, next) {
   upload(req, res, (err) => {
+    req.docs = {};
+    req.uploadErrors = {};
     if (err) {
-      req.uploadError = err.code === 'LIMIT_FILE_SIZE'
-        ? `Le fichier dépasse ${config.maxPdfBytes / 1024 / 1024} Mo.`
+      const msg = err.code === 'LIMIT_FILE_SIZE'
+        ? `Le fichier dépasse ${config.maxPdfMb} Mo.`
         : err.code === 'LIMIT_UNEXPECTED_FILE' || err.code === 'LIMIT_FILE_COUNT'
           ? 'Un seul fichier PDF est accepté.'
           : 'Le fichier n’a pas pu être envoyé.';
+      req.uploadErrors[DOC_KEYS.includes(err.field) ? err.field : 'avis'] = msg;
+      return next();
+    }
+    for (const key of DOC_KEYS) {
+      const file = req.files && req.files[key] && req.files[key][0];
+      if (!file) continue;
+      const bad = checkPdf(file);
+      if (bad) req.uploadErrors[key] = bad;
+      else req.docs[key] = file;
     }
     next();
   });
@@ -99,6 +120,12 @@ function validateForm(body) {
 
   if (!data.marque_chaudiere) errors.marque_chaudiere = 'Indiquez la marque de la chaudière.';
 
+  data.installation_date = str(b.installation_date, 10);
+  if (!data.installation_date) data.installation_date = null;
+  else if (!/^\d{4}-\d{2}-\d{2}$/.test(data.installation_date) || Number.isNaN(Date.parse(data.installation_date))) {
+    errors.installation_date = 'Indiquez une date valide.';
+  }
+
   return { data, errors };
 }
 
@@ -110,4 +137,4 @@ async function ensurePdf(fileName) {
   return fs.existsSync(p) ? p : null;
 }
 
-module.exports = { uploadPdf, checkPdf, savePdf, deletePdf, pdfPath, ensurePdf, validateForm };
+module.exports = { DOCS, DOC_KEYS, uploadPdf, checkPdf, savePdf, deletePdf, pdfPath, ensurePdf, validateForm };

@@ -3,7 +3,7 @@
 Site pour l'opération PAC air/eau :
 
 - **Admin** (adresse secrète, par défaut `/espace-gestion-rgwukg43y3`, modifiable avec la variable `ADMIN_PATH`) : vous ajoutez un commercial avec son email. Un **identifiant** (`GEE-XXXXXX`) et un **mot de passe** sont générés automatiquement et lui sont envoyés. Vous voyez tous les dossiers (filtrables par commercial et par étape), vous faites avancer chaque dossier, répondez aux demandes, gardez une note interne et l'historique.
-- **Commercial** (`/connexion`) : il se connecte avec ses accès et crée **autant de dossiers clients qu'il veut**. Pour chaque dossier, il remplit la fiche (informations client et relevé technique) et joint **un seul fichier, uniquement en PDF** (l'avis d'imposition du client). Il suit ensuite l'avancement de chacun de ses dossiers et peut envoyer une demande sur un dossier. Il ne voit que ses propres dossiers.
+- **Commercial** (`/connexion`) : il se connecte avec ses accès et crée **autant de dossiers clients qu'il veut**. Pour chaque dossier, il remplit la fiche (informations client, relevé technique, date d'installation si elle est connue) et joint **deux documents, un seul PDF chacun** : l'avis d'imposition et le justificatif de domicile du client. Il suit ensuite l'avancement de chacun de ses dossiers et peut envoyer une demande sur un dossier. Il ne voit que ses propres dossiers.
 
 ## Étapes d'un dossier
 
@@ -59,7 +59,7 @@ Le fichier `netlify.toml` est prêt. Le site tourne dans une fonction Netlify ; 
 3. Dans **Environment variables**, ajoutez `ADMIN_PASSWORD` (le mot de passe de l'admin).
 4. **Deploy**. L'adresse est du type `https://xxxx.netlify.app`.
 
-Limites de ce mode : PDF de 4 Mo maximum, et deux enregistrements exactement simultanés peuvent s'écraser. Pour un usage réel, préférez un hébergement Node.js classique (ci-dessous).
+Limites de ce mode : PDF de 2 Mo maximum par document, et deux enregistrements exactement simultanés peuvent s'écraser. Pour un usage réel, préférez un hébergement Node.js classique (ci-dessous).
 
 ### Sur Render
 
@@ -78,6 +78,6 @@ L'offre gratuite efface les données à chaque redémarrage (tests uniquement). 
 - Les tentatives de connexion sont limitées : 10 essais par 15 minutes, par adresse IP et par identifiant. Réglez `TRUST_PROXY` selon l'hébergement, sinon l'adresse IP peut être falsifiée.
 - En-têtes de sécurité : politique de contenu (CSP) qui n'autorise que les scripts du site, HSTS en production, protection contre l'intégration dans d'autres sites.
 - Les formulaires venant d'un autre site sont refusés.
-- Les PDF sont vérifiés (extension et contenu réel), limités à 10 Mo, et ne sont accessibles qu'au commercial qui a créé le dossier et à l'admin.
+- Les PDF sont vérifiés (extension et contenu réel), limités à 10 Mo chacun, et ne sont accessibles qu'au commercial qui a créé le dossier et à l'admin.
 - L'admin n'est pas à `/admin` (qui affiche « Page introuvable ») mais à une adresse secrète réglable avec `ADMIN_PATH`. C'est une protection en plus : le mot de passe reste indispensable.
 - Les pages ne sont pas indexées par les moteurs de recherche (`robots.txt` et balise `noindex`).

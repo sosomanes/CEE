@@ -4,7 +4,7 @@
 <div class="page-head reveal">
   <span class="eyebrow">Opération PAC air/eau</span>
   <h1><%= dossier ? 'Modifier le dossier' : 'Nouveau dossier client' %></h1>
-  <p class="muted">Complétez les informations du client et joignez son avis d’imposition (un seul PDF).</p>
+  <p class="muted">Complétez les informations du client et joignez son avis d’imposition et son justificatif de domicile (en PDF).</p>
 </div>
 <% if (formError) { %><div class="alert alert-error" role="alert"><%= formError %></div><% } %>
 
@@ -62,24 +62,42 @@
   </section>
 
   <section class="card reveal" style="--d: 3">
-    <h2 class="section-title"><span class="section-num">3</span>Avis d’imposition</h2>
-    <div class="field <%= errors.avis ? 'has-error' : '' %>">
-      <% if (values.pdf_file) { %>
-        <div class="current-file"><%- icon('file') %><span>Fichier <%= dossier ? 'actuel' : 'déjà joint' %> : <% if (pdfUrl) { %><a href="<%= pdfUrl %>"><%= values.pdf_name %></a><% } else { %><strong><%= values.pdf_name %></strong><% } %></span></div>
-      <% } %>
-      <label class="dropzone" data-max-mb="<%= maxPdfMb %>">
-        <input type="file" name="avis" <%- errors.avis ? 'aria-invalid="true" aria-describedby="err-avis"' : '' %> accept="application/pdf,.pdf" <%= values.pdf_file ? '' : 'required' %>>
-        <span class="dropzone-icon"><%- icon('upload') %></span>
-        <span>
-          <strong data-file-name><%= values.pdf_file ? 'Remplacer le fichier (facultatif)' : 'Cliquez ou glissez l’avis d’imposition ici' %></strong>
-          <span class="muted" data-file-hint>Un seul fichier, uniquement en PDF, <%= maxPdfMb %> Mo maximum</span>
-        </span>
+    <h2 class="section-title"><span class="section-num">3</span>Installation</h2>
+    <div class="grid-2">
+      <label class="field <%= errors.installation_date ? 'has-error' : '' %>">
+        <span class="label">Date d’installation <span class="muted small">(si elle est déjà connue)</span></span>
+        <input type="date" name="installation_date" <%- errors.installation_date ? 'aria-invalid="true" aria-describedby="err-installation_date"' : '' %> value="<%= values.installation_date || '' %>">
+        <% if (errors.installation_date) { %><span class="error" id="err-installation_date"><%= errors.installation_date %></span><% } %>
       </label>
-      <% if (errors.avis) { %><span class="error" id="err-avis"><%= errors.avis %></span><% } %>
     </div>
   </section>
 
-  <div class="actions reveal" style="--d: 4">
+  <section class="card reveal" style="--d: 4">
+    <h2 class="section-title"><span class="section-num">4</span>Documents</h2>
+    <p class="muted small" style="margin-top:-.5rem">Un seul fichier par document, uniquement en PDF, <%= maxPdfMb %> Mo maximum.</p>
+    <div class="docs">
+    <% for (const doc of [{ key: 'avis', col: 'pdf', label: 'Avis d’imposition' }, { key: 'justif', col: 'justif', label: 'Justificatif de domicile' }]) {
+         const file = values[doc.col + '_file'], name = values[doc.col + '_name']; %>
+      <div class="field <%= errors[doc.key] ? 'has-error' : '' %>">
+        <span class="label"><%= doc.label %></span>
+        <% if (file) { %>
+          <div class="current-file"><%- icon('file') %><span><%= dossier ? 'Fichier actuel' : 'Fichier déjà joint' %> : <% if (dossier) { %><a href="/espace/dossiers/<%= dossier.id %>/pdf?doc=<%= doc.key %>"><%= name %></a><% } else { %><strong><%= name %></strong><% } %></span></div>
+        <% } %>
+        <label class="dropzone" data-max-mb="<%= maxPdfMb %>">
+          <input type="file" name="<%= doc.key %>" aria-label="<%= doc.label %> (PDF)" <%- errors[doc.key] ? `aria-invalid="true" aria-describedby="err-${doc.key}"` : '' %> accept="application/pdf,.pdf" <%= file ? '' : 'required' %>>
+          <span class="dropzone-icon"><%- icon('upload') %></span>
+          <span>
+            <strong data-file-name><%= file ? 'Remplacer le fichier (facultatif)' : 'Cliquez ou glissez le PDF ici' %></strong>
+            <span class="muted" data-file-hint>PDF uniquement</span>
+          </span>
+        </label>
+        <% if (errors[doc.key]) { %><span class="error" id="err-<%= doc.key %>"><%= errors[doc.key] %></span><% } %>
+      </div>
+    <% } %>
+    </div>
+  </section>
+
+  <div class="actions reveal" style="--d: 5">
     <a class="btn btn-ghost" href="<%= dossier ? `/espace/dossiers/${dossier.id}` : '/espace' %>">Annuler</a>
     <button class="btn"><%= dossier ? 'Enregistrer' : 'Envoyer le dossier' %> <%- icon('arrow', 'arrow') %></button>
   </div>

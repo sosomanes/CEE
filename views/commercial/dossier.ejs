@@ -78,7 +78,9 @@
     <% } %>
     <dt>Isolation</dt><dd><%= choiceLabel('isolation', d.isolation) %></dd>
     <dt>Chaudière</dt><dd><%= choiceLabel('chaudiere', d.chaudiere) %> – <%= d.marque_chaudiere %></dd>
-    <dt>Avis d’imposition</dt><dd><a href="/espace/dossiers/<%= d.id %>/pdf"><%= d.pdf_name %></a></dd>
+    <dt>Date d’installation</dt><dd><%= d.installation_date ? fmtDate(d.installation_date) : 'À définir' %></dd>
+    <dt>Avis d’imposition</dt><dd><a href="/espace/dossiers/<%= d.id %>/pdf?doc=avis"><%= d.pdf_name %></a></dd>
+    <dt>Justificatif de domicile</dt><dd><% if (d.justif_file) { %><a href="/espace/dossiers/<%= d.id %>/pdf?doc=justif"><%= d.justif_name %></a><% } else { %><span class="muted">Manquant<%= canEdit ? ' – à ajouter via « Modifier »' : '' %></span><% } %></dd>
   </dl>
   <% if (!canEdit) { %><p class="muted small">Le devis est signé : pour corriger une information, envoyez une demande ci-dessus.</p><% } %>
 </section>

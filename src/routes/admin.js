@@ -166,14 +166,15 @@ router.get('/dossiers/:id', loadDossier, (req, res) => {
 });
 
 router.get('/dossiers/:id/pdf', loadDossier, async (req, res) => {
-  const file = await ensurePdf(req.dossier.pdf_file);
+  const c = db.DOC_COLS[req.query.doc] || 'pdf';
+  const file = await ensurePdf(req.dossier[`${c}_file`]);
   if (!file) return res.status(404).send('Aucun fichier.');
   if (req.query.voir === '1') {
     res.type('application/pdf');
     res.set('Content-Disposition', 'inline');
     return res.sendFile(file);
   }
-  res.download(file, req.dossier.pdf_name || 'avis.pdf');
+  res.download(file, req.dossier[`${c}_name`] || 'document.pdf');
 });
 
 router.post('/dossiers/:id/statut', loadDossier, async (req, res) => {
@@ -213,6 +214,7 @@ router.post('/dossiers/:id/supprimer', loadDossier, (req, res) => {
     return res.redirect(`${A}/dossiers/${d.id}#danger`);
   }
   deletePdf(d.pdf_file);
+  deletePdf(d.justif_file);
   db.deleteDossier(d.id);
   req.flash('success', `Le dossier de ${d.nom} a été supprimé.`);
   res.redirect(`${A}`);

@@ -680,3 +680,5 @@ html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *
   .nav .btn span { display: none; }
   .search select { width: 100%; }
 }
+.pdf-row + .pdf-row { margin-top: .6rem; }
+.docs { display: grid; gap: 1.1rem; }
