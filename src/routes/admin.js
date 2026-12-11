@@ -240,6 +240,9 @@ router.post('/parametres', (req, res) => {
     mail_from_email: str(b.mail_from_email, 254).toLowerCase(),
     admin_notify_email: str(b.admin_notify_email, 254).toLowerCase(),
   };
+  // Google affiche le mot de passe d'application par groupes de 4 lettres séparés
+  // par des espaces : on les retire (ces mots de passe n'en contiennent jamais).
+  if (/(^|\.)(gmail|googlemail|google)\.com$/.test(values.smtp_host)) values.smtp_pass = values.smtp_pass.replace(/\s+/g, '');
   const errors = {};
   if (values.smtp_host && !/^[a-z0-9.-]+$/.test(values.smtp_host)) errors.smtp_host = 'Adresse de serveur invalide (ex. : smtp.gmail.com).';
   if (values.smtp_host && !/^\d{2,5}$/.test(values.smtp_port)) errors.smtp_port = 'Indiquez le port (465 ou 587 en général).';
