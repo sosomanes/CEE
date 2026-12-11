@@ -21,7 +21,7 @@ if (!sessionSecret) {
 module.exports = {
   port,
   isProd,
-  baseUrl: (process.env.BASE_URL || `http://localhost:${port}`).replace(/\/+$/, ''),
+  baseUrl: (process.env.BASE_URL || process.env.RENDER_EXTERNAL_URL || `http://localhost:${port}`).replace(/\/+$/, ''),
   adminUser: process.env.ADMIN_USER || 'admin',
   adminPassword,
   sessionSecret,

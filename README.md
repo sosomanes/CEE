@@ -50,6 +50,16 @@ Le site a besoin d'un serveur Node.js avec un disque persistant, par exemple Ren
 
 Variables à définir en production : `NODE_ENV=production`, `BASE_URL` (l'adresse publique en https), `ADMIN_USER`, `ADMIN_PASSWORD`, `SESSION_SECRET`, `DATA_DIR` (le chemin du disque persistant) et les variables SMTP.
 
+### Sur Render
+
+Le fichier `render.yaml` est prêt :
+1. Sur https://render.com, connectez-vous avec GitHub puis cliquez sur **New → Blueprint**.
+2. Choisissez le dépôt **CEE**.
+3. Render demande `ADMIN_PASSWORD` : choisissez le mot de passe de l'admin.
+4. Validez. Le site est en ligne à l'adresse `https://cee-xxxx.onrender.com`.
+
+L'offre gratuite efface les données à chaque redémarrage (tests uniquement). Pour de vrais clients : passez le service sur une offre payante, ajoutez un **Disk** monté sur `/var/data` et définissez `DATA_DIR=/var/data`.
+
 ## Sécurité
 
 - Les mots de passe des clients sont chiffrés (bcrypt). Ils ne s'affichent qu'une fois, au moment de leur création.

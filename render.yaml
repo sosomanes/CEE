@@ -1,0 +1,23 @@
+# Configuration pour l'hébergeur Render (https://render.com).
+# Offre gratuite : idéale pour tester, mais les données (clients, PDF) sont
+# effacées à chaque redémarrage. Pour la production, passer sur une offre
+# payante et ajouter un disque monté sur /var/data (voir README).
+services:
+  - type: web
+    name: cee
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /connexion
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: ADMIN_USER
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
